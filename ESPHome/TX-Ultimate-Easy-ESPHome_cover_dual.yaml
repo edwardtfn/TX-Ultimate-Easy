@@ -19,8 +19,6 @@ substitutions:
   # Cover 1
   cover1_name: Cover 1
   cover1_device_class: shutter
-  cover1_open_relay: '1'
-  cover1_close_relay: '2'
   cover1_open_duration: '30'
   cover1_close_duration: '30'
   cover1_interlock_wait_time: '500'
@@ -30,8 +28,6 @@ substitutions:
   # Cover 2
   cover2_name: Cover 2
   cover2_device_class: shutter
-  cover2_open_relay: '3'
-  cover2_close_relay: '4'
   cover2_open_duration: '30'
   cover2_close_duration: '30'
   cover2_interlock_wait_time: '500'
@@ -60,6 +56,7 @@ globals:
     initial_value: '0'
 
 cover:
+  # ---------- Cover 1 (relays 1 + 2) ----------
   - id: cv_cover1
     name: ${cover1_name}
     platform: time_based
@@ -69,24 +66,25 @@ cover:
     has_built_in_endstop: ${cover1_has_built_in_endstop}
     manual_control: ${cover1_manual_control}
     open_action:
-      - lambda: cover_relay_off->execute(${cover1_close_relay}, 1);
+      - lambda: cover_relay_off->execute(2, 1);
       - delay: !lambda |-
           static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover1_interlock_wait_time};
           const uint32_t elapsed = millis() - id(cover1_relays_off_time);
           return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
-      - lambda: cover_relay_on->execute(${cover1_open_relay}, ${cover1_close_relay});
+      - lambda: cover_relay_on->execute(1, 2);
     close_action:
-      - lambda: cover_relay_off->execute(${cover1_open_relay}, 1);
+      - lambda: cover_relay_off->execute(1, 1);
       - delay: !lambda |-
           static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover1_interlock_wait_time};
           const uint32_t elapsed = millis() - id(cover1_relays_off_time);
           return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
-      - lambda: cover_relay_on->execute(${cover1_close_relay}, ${cover1_open_relay});
+      - lambda: cover_relay_on->execute(2, 1);
     stop_action:
       - lambda: |-
-          cover_relay_off->execute(${cover1_open_relay}, 1);
-          cover_relay_off->execute(${cover1_close_relay}, 1);
+          cover_relay_off->execute(1, 1);
+          cover_relay_off->execute(2, 1);
 
+  # ---------- Cover 2 (relays 3 + 4) ----------
   - id: cv_cover2
     name: ${cover2_name}
     platform: time_based
@@ -96,45 +94,45 @@ cover:
     has_built_in_endstop: ${cover2_has_built_in_endstop}
     manual_control: ${cover2_manual_control}
     open_action:
-      - lambda: cover_relay_off->execute(${cover2_close_relay}, 2);
+      - lambda: cover_relay_off->execute(4, 2);
       - delay: !lambda |-
           static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
           const uint32_t elapsed = millis() - id(cover2_relays_off_time);
           return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
-      - lambda: cover_relay_on->execute(${cover2_open_relay}, ${cover2_close_relay});
+      - lambda: cover_relay_on->execute(3, 4);
     close_action:
-      - lambda: cover_relay_off->execute(${cover2_open_relay}, 2);
+      - lambda: cover_relay_off->execute(3, 2);
       - delay: !lambda |-
           static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
           const uint32_t elapsed = millis() - id(cover2_relays_off_time);
           return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
-      - lambda: cover_relay_on->execute(${cover2_close_relay}, ${cover2_open_relay});
+      - lambda: cover_relay_on->execute(4, 3);
     stop_action:
       - lambda: |-
-          cover_relay_off->execute(${cover2_open_relay}, 2);
-          cover_relay_off->execute(${cover2_close_relay}, 2);
+          cover_relay_off->execute(3, 2);
+          cover_relay_off->execute(4, 2);
 
 light:
-  - id: !extend light_output_${cover1_open_relay}
+  - id: !extend light_output_1
     restore_mode: ALWAYS_OFF
-  - id: !extend light_output_${cover1_close_relay}
+  - id: !extend light_output_2
     restore_mode: ALWAYS_OFF
-  - id: !extend light_output_${cover2_open_relay}
+  - id: !extend light_output_3
     restore_mode: ALWAYS_OFF
-  - id: !extend light_output_${cover2_close_relay}
+  - id: !extend light_output_4
     restore_mode: ALWAYS_OFF
 
 number:
-  - id: !extend nr_pulse_${cover1_open_relay}_time
+  - id: !extend nr_pulse_1_time
     initial_value: '0'
     restore_value: false
-  - id: !extend nr_pulse_${cover1_close_relay}_time
+  - id: !extend nr_pulse_2_time
     initial_value: '0'
     restore_value: false
-  - id: !extend nr_pulse_${cover2_open_relay}_time
+  - id: !extend nr_pulse_3_time
     initial_value: '0'
     restore_value: false
-  - id: !extend nr_pulse_${cover2_close_relay}_time
+  - id: !extend nr_pulse_4_time
     initial_value: '0'
     restore_value: false
 
@@ -306,10 +304,8 @@ script:
     then:
       - lambda: |-
           ESP_LOGCONFIG("${TAG_COVER}", "Dual Cover:");
-          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 1 open/close relays:  %s / %s",
-                        "${cover1_open_relay}", "${cover1_close_relay}");
-          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 open/close relays:  %s / %s",
-                        "${cover2_open_relay}", "${cover2_close_relay}");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 1 → Relay 1 (open) + Relay 2 (close)");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 → Relay 3 (open) + Relay 4 (close)");
 
   - id: !extend dump_config_list_packages
     then:
@@ -329,30 +325,18 @@ script:
             #error "Dual cover requires a 4-gang device ('gang_count: 4')."
           #endif
 
-          // Same open/close pair must be different
-          #if ${cover1_open_relay} == ${cover1_close_relay}
-            #error "Cover 1 open and close relays must be different."
+          // All four relays must be disabled
+          #if ${SL_RELAY_1_MODE} != 0
+            #error "Relay 1 is used by Cover 1. Set 'relay_1_mode: disabled'."
           #endif
-          #if ${cover2_open_relay} == ${cover2_close_relay}
-            #error "Cover 2 open and close relays must be different."
+          #if ${SL_RELAY_2_MODE} != 0
+            #error "Relay 2 is used by Cover 1. Set 'relay_2_mode: disabled'."
           #endif
-
-          // Relays used by the covers must be set to disabled
-          #if (${cover1_open_relay} == 1 || ${cover1_close_relay} == 1 || \
-               ${cover2_open_relay} == 1 || ${cover2_close_relay} == 1) && ${SL_RELAY_1_MODE} != 0
-            #error "Relay 1 is used by a cover. Set 'relay_1_mode: disabled' in your substitutions."
+          #if ${SL_RELAY_3_MODE} != 0
+            #error "Relay 3 is used by Cover 2. Set 'relay_3_mode: disabled'."
           #endif
-          #if (${cover1_open_relay} == 2 || ${cover1_close_relay} == 2 || \
-               ${cover2_open_relay} == 2 || ${cover2_close_relay} == 2) && ${SL_RELAY_2_MODE} != 0
-            #error "Relay 2 is used by a cover. Set 'relay_2_mode: disabled' in your substitutions."
-          #endif
-          #if (${cover1_open_relay} == 3 || ${cover1_close_relay} == 3 || \
-               ${cover2_open_relay} == 3 || ${cover2_close_relay} == 3) && ${SL_RELAY_3_MODE} != 0
-            #error "Relay 3 is used by a cover. Set 'relay_3_mode: disabled' in your substitutions."
-          #endif
-          #if (${cover1_open_relay} == 4 || ${cover1_close_relay} == 4 || \
-               ${cover2_open_relay} == 4 || ${cover2_close_relay} == 4) && ${SL_RELAY_4_MODE} != 0
-            #error "Relay 4 is used by a cover. Set 'relay_4_mode: disabled' in your substitutions."
+          #if ${SL_RELAY_4_MODE} != 0
+            #error "Relay 4 is used by Cover 2. Set 'relay_4_mode: disabled'."
           #endif
 
           ESP_LOGCONFIG(ESPHOME_PROJECT_NAME, "  - Dual Cover");
@@ -384,11 +368,11 @@ select:
       - "${COVER_BUTTON_ACTION_CLOSE2_TEXT}"
 
 switch:
-  - id: !extend sw_relay_${cover1_open_relay}
+  - id: !extend sw_relay_1
     restore_mode: ALWAYS_OFF
-  - id: !extend sw_relay_${cover1_close_relay}
+  - id: !extend sw_relay_2
     restore_mode: ALWAYS_OFF
-  - id: !extend sw_relay_${cover2_open_relay}
+  - id: !extend sw_relay_3
     restore_mode: ALWAYS_OFF
-  - id: !extend sw_relay_${cover2_close_relay}
+  - id: !extend sw_relay_4
     restore_mode: ALWAYS_OFF
