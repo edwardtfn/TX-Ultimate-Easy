@@ -1,0 +1,414 @@
+####################################################################################################
+#####                              TX Ultimate Easy for ESPHome                                #####
+#####                  Repository: https://github.com/edwardtfn/TX-Ultimate-Easy               #####
+####################################################################################################
+##### Purpose: ESPHome - Dual Cover (two independent time-based covers on a 4-gang switch)     #####
+####################################################################################################
+##### Author: ShonP40 - https://github.com/ShonP40 - based on edwardtfn's cover package        #####
+####################################################################################################
+##### NOTE:                                                                                    #####
+##### - Make changes ONLY if absolutely necessary and you have the required knowledge.         #####
+##### - For normal system use, modifications to this file are NOT required.                    #####
+##### - Requires 'TX-Ultimate-Easy-ESPHome_hw_relays.yaml' and a device with 4 gangs.          #####
+##### - All four relays used by the covers must be set to 'disabled'.                          #####
+#####   (e.g. 'relay_1_mode: disabled'), so no switch, light or ESP-NOW command can bypass     ##### 
+#####   the interlock.                                                                         #####
+####################################################################################################
+---
+substitutions:
+  # Cover 1
+  cover1_name: Cover 1
+  cover1_device_class: shutter
+  cover1_open_relay: '1'
+  cover1_close_relay: '2'
+  cover1_open_duration: '30'
+  cover1_close_duration: '30'
+  cover1_interlock_wait_time: '500'
+  cover1_has_built_in_endstop: 'false'
+  cover1_manual_control: 'false'
+
+  # Cover 2
+  cover2_name: Cover 2
+  cover2_device_class: shutter
+  cover2_open_relay: '3'
+  cover2_close_relay: '4'
+  cover2_open_duration: '30'
+  cover2_close_duration: '30'
+  cover2_interlock_wait_time: '500'
+  cover2_has_built_in_endstop: 'false'
+  cover2_manual_control: 'false'
+
+  COVER_BUTTON_ACTION_OPEN1_TEXT: "Cover 1 open"
+  COVER_BUTTON_ACTION_CLOSE1_TEXT: "Cover 1 close"
+  COVER_BUTTON_ACTION_OPEN2_TEXT: "Cover 2 open"
+  COVER_BUTTON_ACTION_CLOSE2_TEXT: "Cover 2 close"
+
+  TAG_COVER: tx_ultimate_easy.cover_dual
+
+esphome:
+  build_flags:
+    - -D TX_ULTIMATE_EASY_COVER_DUAL
+
+globals:
+  - id: cover1_relays_off_time
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: cover2_relays_off_time
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+cover:
+  # ---------- Cover 1 ----------
+  - id: cv_cover1
+    name: ${cover1_name}
+    platform: time_based
+    device_class: ${cover1_device_class}
+    open_duration: ${cover1_open_duration}s
+    close_duration: ${cover1_close_duration}s
+    has_built_in_endstop: ${cover1_has_built_in_endstop}
+    manual_control: ${cover1_manual_control}
+    open_action:
+      - lambda: cover_relay_off->execute(${cover1_close_relay}, 1);
+      - delay: !lambda |-
+          static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover1_interlock_wait_time};
+          const uint32_t elapsed = millis() - id(cover1_relays_off_time);
+          return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
+      - lambda: cover_relay_on->execute(${cover1_open_relay}, ${cover1_close_relay});
+    close_action:
+      - lambda: cover_relay_off->execute(${cover1_open_relay}, 1);
+      - delay: !lambda |-
+          static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover1_interlock_wait_time};
+          const uint32_t elapsed = millis() - id(cover1_relays_off_time);
+          return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
+      - lambda: cover_relay_on->execute(${cover1_close_relay}, ${cover1_open_relay});
+    stop_action:
+      - lambda: |-
+          cover_relay_off->execute(${cover1_open_relay}, 1);
+          cover_relay_off->execute(${cover1_close_relay}, 1);
+
+  # ---------- Cover 2 ----------
+  - id: cv_cover2
+    name: ${cover2_name}
+    platform: time_based
+    device_class: ${cover2_device_class}
+    open_duration: ${cover2_open_duration}s
+    close_duration: ${cover2_close_duration}s
+    has_built_in_endstop: ${cover2_has_built_in_endstop}
+    manual_control: ${cover2_manual_control}
+    open_action:
+      - lambda: cover_relay_off->execute(${cover2_close_relay}, 2);
+      - delay: !lambda |-
+          static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
+          const uint32_t elapsed = millis() - id(cover2_relays_off_time);
+          return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
+      - lambda: cover_relay_on->execute(${cover2_open_relay}, ${cover2_close_relay});
+    close_action:
+      - lambda: cover_relay_off->execute(${cover2_open_relay}, 2);
+      - delay: !lambda |-
+          static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
+          const uint32_t elapsed = millis() - id(cover2_relays_off_time);
+          return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
+      - lambda: cover_relay_on->execute(${cover2_close_relay}, ${cover2_open_relay});
+    stop_action:
+      - lambda: |-
+          cover_relay_off->execute(${cover2_open_relay}, 2);
+          cover_relay_off->execute(${cover2_close_relay}, 2);
+
+light:
+  # Force cover relays off at boot (ignore any previous switch/light restore state)
+  - id: !extend light_output_${cover1_open_relay}
+    restore_mode: ALWAYS_OFF
+  - id: !extend light_output_${cover1_close_relay}
+    restore_mode: ALWAYS_OFF
+  - id: !extend light_output_${cover2_open_relay}
+    restore_mode: ALWAYS_OFF
+  - id: !extend light_output_${cover2_close_relay}
+    restore_mode: ALWAYS_OFF
+
+number:
+  # Disable pulse timers on cover relays (they would defeat interlock / position tracking)
+  - id: !extend nr_pulse_${cover1_open_relay}_time
+    initial_value: '0'
+    restore_value: false
+  - id: !extend nr_pulse_${cover1_close_relay}_time
+    initial_value: '0'
+    restore_value: false
+  - id: !extend nr_pulse_${cover2_open_relay}_time
+    initial_value: '0'
+    restore_value: false
+  - id: !extend nr_pulse_${cover2_close_relay}_time
+    initial_value: '0'
+    restore_value: false
+
+  # Duration controls (stored on device)
+  - id: nr_cover1_open_duration
+    name: Cover 1 open duration
+    platform: template
+    initial_value: ${cover1_open_duration}
+    restore_value: true
+    optimistic: true
+    entity_category: config
+    device_class: duration
+    unit_of_measurement: s
+    icon: mdi:arrow-expand-up
+    mode: box
+    min_value: 1
+    max_value: 600
+    step: 0.1
+    on_value:
+      then:
+        - lambda: |-
+            cv_cover1->set_open_duration(static_cast<uint32_t>(x * 1000.0f));
+            ESP_LOGD("${TAG_COVER}", "Cover 1 open duration: %.1f s", x);
+
+  - id: nr_cover1_close_duration
+    name: Cover 1 close duration
+    platform: template
+    initial_value: ${cover1_close_duration}
+    restore_value: true
+    optimistic: true
+    entity_category: config
+    device_class: duration
+    unit_of_measurement: s
+    icon: mdi:arrow-collapse-down
+    mode: box
+    min_value: 1
+    max_value: 600
+    step: 0.1
+    on_value:
+      then:
+        - lambda: |-
+            cv_cover1->set_close_duration(static_cast<uint32_t>(x * 1000.0f));
+            ESP_LOGD("${TAG_COVER}", "Cover 1 close duration: %.1f s", x);
+
+  - id: nr_cover2_open_duration
+    name: Cover 2 open duration
+    platform: template
+    initial_value: ${cover2_open_duration}
+    restore_value: true
+    optimistic: true
+    entity_category: config
+    device_class: duration
+    unit_of_measurement: s
+    icon: mdi:arrow-expand-up
+    mode: box
+    min_value: 1
+    max_value: 600
+    step: 0.1
+    on_value:
+      then:
+        - lambda: |-
+            cv_cover2->set_open_duration(static_cast<uint32_t>(x * 1000.0f));
+            ESP_LOGD("${TAG_COVER}", "Cover 2 open duration: %.1f s", x);
+
+  - id: nr_cover2_close_duration
+    name: Cover 2 close duration
+    platform: template
+    initial_value: ${cover2_close_duration}
+    restore_value: true
+    optimistic: true
+    entity_category: config
+    device_class: duration
+    unit_of_measurement: s
+    icon: mdi:arrow-collapse-down
+    mode: box
+    min_value: 1
+    max_value: 600
+    step: 0.1
+    on_value:
+      then:
+        - lambda: |-
+            cv_cover2->set_close_duration(static_cast<uint32_t>(x * 1000.0f));
+            ESP_LOGD("${TAG_COVER}", "Cover 2 close duration: %.1f s", x);
+
+script:
+  # Shared helpers (cover_id = 1 or 2 for the correct off-time global)
+  - id: cover_relay_on
+    mode: parallel
+    parameters:
+      relay: uint8_t
+      opposite_relay: uint8_t
+    then:
+      - lambda: |-
+          light::LightState *relays[] = {light_output_1, light_output_2, light_output_3, light_output_4};
+          if (relays[opposite_relay - 1]->remote_values.is_on()) {
+            ESP_LOGE("${TAG_COVER}", "Interlock: relay %" PRIu8 " is on, not energizing relay %" PRIu8,
+                     opposite_relay, relay);
+            return;
+          }
+          ESP_LOGD("${TAG_COVER}", "Relay %" PRIu8 ": on", relay);
+          relays[relay - 1]->turn_on().perform();
+
+  - id: cover_relay_off
+    mode: parallel
+    parameters:
+      relay: uint8_t
+      cover_id: uint8_t
+    then:
+      - lambda: |-
+          light::LightState *relays[] = {light_output_1, light_output_2, light_output_3, light_output_4};
+          if (relays[relay - 1]->remote_values.is_on()) {
+            ESP_LOGD("${TAG_COVER}", "Relay %" PRIu8 ": off (cover %u)", relay, cover_id);
+            relays[relay - 1]->turn_off().perform();
+            if (cover_id == 1)
+              id(cover1_relays_off_time) = millis();
+            else
+              id(cover2_relays_off_time) = millis();
+          }
+
+  # Button handling – stop if moving, otherwise command the selected direction
+  - id: !extend button_click_event
+    then:
+      - lambda: |-
+          if (click_count != 1)
+            return;
+
+          if (bs_multi_touch->state ||
+              bs_swipe_${ID_SWIPE_LEFT_OR_UP_TEXT}->state ||
+              bs_swipe_${ID_SWIPE_RIGHT_OR_DOWN_TEXT}->state)
+            return;
+
+          select::Select *action_select = nullptr;
+          switch (button) {
+            case ${BUTTON_1_ID}: action_select = sl_button_1_action; break;
+            case ${BUTTON_2_ID}: action_select = sl_button_2_action; break;
+            case ${BUTTON_3_ID}: action_select = sl_button_3_action; break;
+            case ${BUTTON_4_ID}: action_select = sl_button_4_action; break;
+            default: return;
+          }
+
+          const StringRef action = action_select->current_option();
+
+          cover::Cover *target = nullptr;
+          bool cmd_open = false;
+
+          if (action == "${COVER_BUTTON_ACTION_OPEN1_TEXT}") {
+            target = cv_cover1; cmd_open = true;
+          } else if (action == "${COVER_BUTTON_ACTION_CLOSE1_TEXT}") {
+            target = cv_cover1; cmd_open = false;
+          } else if (action == "${COVER_BUTTON_ACTION_OPEN2_TEXT}") {
+            target = cv_cover2; cmd_open = true;
+          } else if (action == "${COVER_BUTTON_ACTION_CLOSE2_TEXT}") {
+            target = cv_cover2; cmd_open = false;
+          } else {
+            return;  // not a dual-cover action
+          }
+
+          auto call = target->make_call();
+          if (target->current_operation != cover::COVER_OPERATION_IDLE) {
+            ESP_LOGI("${TAG_COVER}", "Button %" PRIu8 ": stop", button);
+            call.set_command_stop();
+          } else if (cmd_open) {
+            ESP_LOGI("${TAG_COVER}", "Button %" PRIu8 ": open", button);
+            call.set_command_open();
+          } else {
+            ESP_LOGI("${TAG_COVER}", "Button %" PRIu8 ": close", button);
+            call.set_command_close();
+          }
+          call.perform();
+
+  - id: !extend dump_config
+    then:
+      - lambda: |-
+          ESP_LOGCONFIG("${TAG_COVER}", "Dual Cover:");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 1 open/close relays:  %s / %s",
+                        "${cover1_open_relay}", "${cover1_close_relay}");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 open/close relays:  %s / %s",
+                        "${cover2_open_relay}", "${cover2_close_relay}");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Interlock wait: Cover1 %s ms, Cover2 %s ms",
+                        "${cover1_interlock_wait_time}", "${cover2_interlock_wait_time}");
+
+  - id: !extend dump_config_list_packages
+    then:
+      - script.wait: dump_config
+      - lambda: |-
+          #ifndef TX_ULTIMATE_EASY_COMMON
+            #error "The package TX-Ultimate-Easy-ESPHome_common.yaml is required."
+          #endif
+          #ifndef TX_ULTIMATE_EASY_HW_BUTTONS
+            #error "The package TX-Ultimate-Easy-ESPHome_hw_buttons.yaml is required."
+          #endif
+          #ifndef TX_ULTIMATE_EASY_HW_RELAYS
+            #error "The package TX-Ultimate-Easy-ESPHome_hw_relays.yaml is required."
+          #endif
+
+          #if TX_ULTIMATE_EASY_GANG_COUNT < 4
+            #error "Dual cover requires a 4-gang device ('gang_count: 4')."
+          #endif
+
+          // Validate relays are distinct and in range
+          #if ${cover1_open_relay} < 1 || ${cover1_open_relay} > 4 || \
+              ${cover1_close_relay} < 1 || ${cover1_close_relay} > 4 || \
+              ${cover2_open_relay} < 1 || ${cover2_open_relay} > 4 || \
+              ${cover2_close_relay} < 1 || ${cover2_close_relay} > 4
+            #error "All cover relays must be between 1 and 4."
+          #endif
+          #if ${cover1_open_relay} == ${cover1_close_relay} || \
+              ${cover2_open_relay} == ${cover2_close_relay}
+            #error "Open and close relays of the same cover must be different."
+          #endif
+          // All four must be unique
+          #if (${cover1_open_relay} == ${cover2_open_relay}) || (${cover1_open_relay} == ${cover2_close_relay}) || \
+              (${cover1_close_relay} == ${cover2_open_relay}) || (${cover1_close_relay} == ${cover2_close_relay})
+            #error "The two covers must use four distinct relays."
+          #endif
+
+          // Relays must be disabled
+          #if (${cover1_open_relay} == 1 || ${cover1_close_relay} == 1 || \
+               ${cover2_open_relay} == 1 || ${cover2_close_relay} == 1) && ${SL_RELAY_1_MODE} != 0
+            #error "Relay 1 is used by a cover. Set 'relay_1_mode: disabled'."
+          #endif
+          #if (${cover1_open_relay} == 2 || ${cover1_close_relay} == 2 || \
+               ${cover2_open_relay} == 2 || ${cover2_close_relay} == 2) && ${SL_RELAY_2_MODE} != 0
+            #error "Relay 2 is used by a cover. Set 'relay_2_mode: disabled'."
+          #endif
+          #if (${cover1_open_relay} == 3 || ${cover1_close_relay} == 3 || \
+               ${cover2_open_relay} == 3 || ${cover2_close_relay} == 3) && ${SL_RELAY_3_MODE} != 0
+            #error "Relay 3 is used by a cover. Set 'relay_3_mode: disabled'."
+          #endif
+          #if (${cover1_open_relay} == 4 || ${cover1_close_relay} == 4 || \
+               ${cover2_open_relay} == 4 || ${cover2_close_relay} == 4) && ${SL_RELAY_4_MODE} != 0
+            #error "Relay 4 is used by a cover. Set 'relay_4_mode: disabled'."
+          #endif
+
+          ESP_LOGCONFIG(ESPHOME_PROJECT_NAME, "  - Dual Cover");
+
+select:
+  # Add the four cover actions to every button action select
+  - id: !extend sl_button_1_action
+    options:
+      - "${COVER_BUTTON_ACTION_OPEN1_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE1_TEXT}"
+      - "${COVER_BUTTON_ACTION_OPEN2_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE2_TEXT}"
+  - id: !extend sl_button_2_action
+    options:
+      - "${COVER_BUTTON_ACTION_OPEN1_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE1_TEXT}"
+      - "${COVER_BUTTON_ACTION_OPEN2_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE2_TEXT}"
+  - id: !extend sl_button_3_action
+    options:
+      - "${COVER_BUTTON_ACTION_OPEN1_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE1_TEXT}"
+      - "${COVER_BUTTON_ACTION_OPEN2_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE2_TEXT}"
+  - id: !extend sl_button_4_action
+    options:
+      - "${COVER_BUTTON_ACTION_OPEN1_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE1_TEXT}"
+      - "${COVER_BUTTON_ACTION_OPEN2_TEXT}"
+      - "${COVER_BUTTON_ACTION_CLOSE2_TEXT}"
+
+switch:
+  # Force cover relays off at boot
+  - id: !extend sw_relay_${cover1_open_relay}
+    restore_mode: ALWAYS_OFF
+  - id: !extend sw_relay_${cover1_close_relay}
+    restore_mode: ALWAYS_OFF
+  - id: !extend sw_relay_${cover2_open_relay}
+    restore_mode: ALWAYS_OFF
+  - id: !extend sw_relay_${cover2_close_relay}
+    restore_mode: ALWAYS_OFF
