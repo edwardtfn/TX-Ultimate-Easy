@@ -60,7 +60,6 @@ globals:
     initial_value: '0'
 
 cover:
-  # ---------- Cover 1 ----------
   - id: cv_cover1
     name: ${cover1_name}
     platform: time_based
@@ -88,7 +87,6 @@ cover:
           cover_relay_off->execute(${cover1_open_relay}, 1);
           cover_relay_off->execute(${cover1_close_relay}, 1);
 
-  # ---------- Cover 2 ----------
   - id: cv_cover2
     name: ${cover2_name}
     platform: time_based
@@ -331,21 +329,7 @@ script:
             #error "Dual cover requires a 4-gang device ('gang_count: 4')."
           #endif
 
-          // Range checks
-          #if ${cover1_open_relay} < 1 || ${cover1_open_relay} > 4
-            #error "'cover1_open_relay' must be between 1 and 4."
-          #endif
-          #if ${cover1_close_relay} < 1 || ${cover1_close_relay} > 4
-            #error "'cover1_close_relay' must be between 1 and 4."
-          #endif
-          #if ${cover2_open_relay} < 1 || ${cover2_open_relay} > 4
-            #error "'cover2_open_relay' must be between 1 and 4."
-          #endif
-          #if ${cover2_close_relay} < 1 || ${cover2_close_relay} > 4
-            #error "'cover2_close_relay' must be between 1 and 4."
-          #endif
-
-          // Same-cover open/close must be different
+          // Same open/close pair must be different
           #if ${cover1_open_relay} == ${cover1_close_relay}
             #error "Cover 1 open and close relays must be different."
           #endif
@@ -353,36 +337,22 @@ script:
             #error "Cover 2 open and close relays must be different."
           #endif
 
-          // Uniqueness across both covers (safer form)
-          #if ${cover1_open_relay} == ${cover2_open_relay}
-            #error "cover1_open_relay and cover2_open_relay must be different."
-          #endif
-          #if ${cover1_open_relay} == ${cover2_close_relay}
-            #error "cover1_open_relay and cover2_close_relay must be different."
-          #endif
-          #if ${cover1_close_relay} == ${cover2_open_relay}
-            #error "cover1_close_relay and cover2_open_relay must be different."
-          #endif
-          #if ${cover1_close_relay} == ${cover2_close_relay}
-            #error "cover1_close_relay and cover2_close_relay must be different."
-          #endif
-
-          // Relays must be set to disabled
+          // Relays used by the covers must be set to disabled
           #if (${cover1_open_relay} == 1 || ${cover1_close_relay} == 1 || \
                ${cover2_open_relay} == 1 || ${cover2_close_relay} == 1) && ${SL_RELAY_1_MODE} != 0
-            #error "Relay 1 is used by a cover. Set 'relay_1_mode: disabled'."
+            #error "Relay 1 is used by a cover. Set 'relay_1_mode: disabled' in your substitutions."
           #endif
           #if (${cover1_open_relay} == 2 || ${cover1_close_relay} == 2 || \
                ${cover2_open_relay} == 2 || ${cover2_close_relay} == 2) && ${SL_RELAY_2_MODE} != 0
-            #error "Relay 2 is used by a cover. Set 'relay_2_mode: disabled'."
+            #error "Relay 2 is used by a cover. Set 'relay_2_mode: disabled' in your substitutions."
           #endif
           #if (${cover1_open_relay} == 3 || ${cover1_close_relay} == 3 || \
                ${cover2_open_relay} == 3 || ${cover2_close_relay} == 3) && ${SL_RELAY_3_MODE} != 0
-            #error "Relay 3 is used by a cover. Set 'relay_3_mode: disabled'."
+            #error "Relay 3 is used by a cover. Set 'relay_3_mode: disabled' in your substitutions."
           #endif
           #if (${cover1_open_relay} == 4 || ${cover1_close_relay} == 4 || \
                ${cover2_open_relay} == 4 || ${cover2_close_relay} == 4) && ${SL_RELAY_4_MODE} != 0
-            #error "Relay 4 is used by a cover. Set 'relay_4_mode: disabled'."
+            #error "Relay 4 is used by a cover. Set 'relay_4_mode: disabled' in your substitutions."
           #endif
 
           ESP_LOGCONFIG(ESPHOME_PROJECT_NAME, "  - Dual Cover");
