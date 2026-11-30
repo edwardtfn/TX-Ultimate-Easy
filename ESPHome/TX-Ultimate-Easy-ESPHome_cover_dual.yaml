@@ -84,7 +84,7 @@ cover:
           cover_relay_off->execute(1, 1);
           cover_relay_off->execute(2, 1);
 
-  # ---------- Cover 2 (relays 3 + 4) ----------
+  # ---------- Cover 2 (relays 4 open + 3 close) – mirrored ----------
   - id: cv_cover2
     name: ${cover2_name}
     platform: time_based
@@ -94,23 +94,23 @@ cover:
     has_built_in_endstop: ${cover2_has_built_in_endstop}
     manual_control: ${cover2_manual_control}
     open_action:
-      - lambda: cover_relay_off->execute(4, 2);
-      - delay: !lambda |-
-          static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
-          const uint32_t elapsed = millis() - id(cover2_relays_off_time);
-          return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
-      - lambda: cover_relay_on->execute(3, 4);
-    close_action:
       - lambda: cover_relay_off->execute(3, 2);
       - delay: !lambda |-
           static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
           const uint32_t elapsed = millis() - id(cover2_relays_off_time);
           return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
       - lambda: cover_relay_on->execute(4, 3);
+    close_action:
+      - lambda: cover_relay_off->execute(4, 2);
+      - delay: !lambda |-
+          static constexpr uint32_t INTERLOCK_WAIT_TIME = ${cover2_interlock_wait_time};
+          const uint32_t elapsed = millis() - id(cover2_relays_off_time);
+          return (elapsed >= INTERLOCK_WAIT_TIME) ? 0 : (INTERLOCK_WAIT_TIME - elapsed);
+      - lambda: cover_relay_on->execute(3, 4);
     stop_action:
       - lambda: |-
-          cover_relay_off->execute(3, 2);
           cover_relay_off->execute(4, 2);
+          cover_relay_off->execute(3, 2);
 
 light:
   - id: !extend light_output_1
@@ -305,7 +305,7 @@ script:
       - lambda: |-
           ESP_LOGCONFIG("${TAG_COVER}", "Dual Cover:");
           ESP_LOGCONFIG("${TAG_COVER}", "  Cover 1 → Relay 1 (open) + Relay 2 (close)");
-          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 → Relay 3 (open) + Relay 4 (close)");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 → Relay 4 (open) + Relay 3 (close)  [mirrored]");
 
   - id: !extend dump_config_list_packages
     then:
