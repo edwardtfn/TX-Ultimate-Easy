@@ -117,7 +117,6 @@ cover:
           cover_relay_off->execute(${cover2_close_relay}, 2);
 
 light:
-  # Force cover relays off at boot (ignore any previous switch/light restore state)
   - id: !extend light_output_${cover1_open_relay}
     restore_mode: ALWAYS_OFF
   - id: !extend light_output_${cover1_close_relay}
@@ -128,7 +127,6 @@ light:
     restore_mode: ALWAYS_OFF
 
 number:
-  # Disable pulse timers on cover relays (they would defeat interlock / position tracking)
   - id: !extend nr_pulse_${cover1_open_relay}_time
     initial_value: '0'
     restore_value: false
@@ -142,7 +140,6 @@ number:
     initial_value: '0'
     restore_value: false
 
-  # Duration controls (stored on device)
   - id: nr_cover1_open_duration
     name: Cover 1 open duration
     platform: template
@@ -224,7 +221,6 @@ number:
             ESP_LOGD("${TAG_COVER}", "Cover 2 close duration: %.1f s", x);
 
 script:
-  # Shared helpers (cover_id = 1 or 2 for the correct off-time global)
   - id: cover_relay_on
     mode: parallel
     parameters:
@@ -258,7 +254,6 @@ script:
               id(cover2_relays_off_time) = millis();
           }
 
-  # Button handling – stop if moving, otherwise command the selected direction
   - id: !extend button_click_event
     then:
       - lambda: |-
@@ -293,7 +288,7 @@ script:
           } else if (action == "${COVER_BUTTON_ACTION_CLOSE2_TEXT}") {
             target = cv_cover2; cmd_open = false;
           } else {
-            return;  // not a dual-cover action
+            return;
           }
 
           auto call = target->make_call();
@@ -317,8 +312,6 @@ script:
                         "${cover1_open_relay}", "${cover1_close_relay}");
           ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 open/close relays:  %s / %s",
                         "${cover2_open_relay}", "${cover2_close_relay}");
-          ESP_LOGCONFIG("${TAG_COVER}", "  Interlock wait: Cover1 %s ms, Cover2 %s ms",
-                        "${cover1_interlock_wait_time}", "${cover2_interlock_wait_time}");
 
   - id: !extend dump_config_list_packages
     then:
@@ -338,24 +331,43 @@ script:
             #error "Dual cover requires a 4-gang device ('gang_count: 4')."
           #endif
 
-          // Validate relays are distinct and in range
-          #if ${cover1_open_relay} < 1 || ${cover1_open_relay} > 4 || \
-              ${cover1_close_relay} < 1 || ${cover1_close_relay} > 4 || \
-              ${cover2_open_relay} < 1 || ${cover2_open_relay} > 4 || \
-              ${cover2_close_relay} < 1 || ${cover2_close_relay} > 4
-            #error "All cover relays must be between 1 and 4."
+          // Range checks
+          #if ${cover1_open_relay} < 1 || ${cover1_open_relay} > 4
+            #error "'cover1_open_relay' must be between 1 and 4."
           #endif
-          #if ${cover1_open_relay} == ${cover1_close_relay} || \
-              ${cover2_open_relay} == ${cover2_close_relay}
-            #error "Open and close relays of the same cover must be different."
+          #if ${cover1_close_relay} < 1 || ${cover1_close_relay} > 4
+            #error "'cover1_close_relay' must be between 1 and 4."
           #endif
-          // All four must be unique
-          #if (${cover1_open_relay} == ${cover2_open_relay}) || (${cover1_open_relay} == ${cover2_close_relay}) || \
-              (${cover1_close_relay} == ${cover2_open_relay}) || (${cover1_close_relay} == ${cover2_close_relay})
-            #error "The two covers must use four distinct relays."
+          #if ${cover2_open_relay} < 1 || ${cover2_open_relay} > 4
+            #error "'cover2_open_relay' must be between 1 and 4."
+          #endif
+          #if ${cover2_close_relay} < 1 || ${cover2_close_relay} > 4
+            #error "'cover2_close_relay' must be between 1 and 4."
           #endif
 
-          // Relays must be disabled
+          // Same-cover open/close must be different
+          #if ${cover1_open_relay} == ${cover1_close_relay}
+            #error "Cover 1 open and close relays must be different."
+          #endif
+          #if ${cover2_open_relay} == ${cover2_close_relay}
+            #error "Cover 2 open and close relays must be different."
+          #endif
+
+          // Uniqueness across both covers (safer form)
+          #if ${cover1_open_relay} == ${cover2_open_relay}
+            #error "cover1_open_relay and cover2_open_relay must be different."
+          #endif
+          #if ${cover1_open_relay} == ${cover2_close_relay}
+            #error "cover1_open_relay and cover2_close_relay must be different."
+          #endif
+          #if ${cover1_close_relay} == ${cover2_open_relay}
+            #error "cover1_close_relay and cover2_open_relay must be different."
+          #endif
+          #if ${cover1_close_relay} == ${cover2_close_relay}
+            #error "cover1_close_relay and cover2_close_relay must be different."
+          #endif
+
+          // Relays must be set to disabled
           #if (${cover1_open_relay} == 1 || ${cover1_close_relay} == 1 || \
                ${cover2_open_relay} == 1 || ${cover2_close_relay} == 1) && ${SL_RELAY_1_MODE} != 0
             #error "Relay 1 is used by a cover. Set 'relay_1_mode: disabled'."
@@ -376,7 +388,6 @@ script:
           ESP_LOGCONFIG(ESPHOME_PROJECT_NAME, "  - Dual Cover");
 
 select:
-  # Add the four cover actions to every button action select
   - id: !extend sl_button_1_action
     options:
       - "${COVER_BUTTON_ACTION_OPEN1_TEXT}"
@@ -403,7 +414,6 @@ select:
       - "${COVER_BUTTON_ACTION_CLOSE2_TEXT}"
 
 switch:
-  # Force cover relays off at boot
   - id: !extend sw_relay_${cover1_open_relay}
     restore_mode: ALWAYS_OFF
   - id: !extend sw_relay_${cover1_close_relay}
