@@ -228,6 +228,12 @@ script:
           if (relays[opposite_relay - 1]->remote_values.is_on()) {
             ESP_LOGE("${TAG_COVER}", "Interlock: relay %" PRIu8 " is on, not energizing relay %" PRIu8,
                      opposite_relay, relay);
+            // Stop the cover that owns this relay so the time-based entity
+            // does not keep reporting motion when the motor never started.
+            cover::Cover *target = (relay == 1 || relay == 2) ? cv_cover1 : cv_cover2;
+            auto call = target->make_call();
+            call.set_command_stop();
+            call.perform();
             return;
           }
           ESP_LOGD("${TAG_COVER}", "Relay %" PRIu8 ": on", relay);
