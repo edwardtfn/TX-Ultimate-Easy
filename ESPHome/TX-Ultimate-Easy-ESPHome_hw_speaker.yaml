@@ -158,7 +158,7 @@ number:
     internal: false
     disabled_by_default: true
     entity_category: config
-    device_class: sound_pressure
+    icon: mdi:volume-high
     restore_value: true
     optimistic: true
     set_action:
