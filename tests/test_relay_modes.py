@@ -91,12 +91,14 @@ def test_tc_rm05_virtual_relay_switch_changes_state_without_relay_output(light_s
 
     light_switch.set_relay(3, True)
     assert light_switch.wait_for_entity_state("Relay 3", True)
+    assert light_switch.wait_for_entity_state("Relay 3 GPIO energized since boot", False)
     light_switch.assert_log("Relay 3 is ON")
     light_switch.assert_log("Turn-on Bottom light for Relay 3")
 
     light_switch.drain_logs()
     light_switch.set_relay(3, False)
     assert light_switch.wait_for_entity_state("Relay 3", False)
+    assert light_switch.wait_for_entity_state("Relay 3 GPIO energized since boot", False)
     light_switch.assert_log("Relay 3 is OFF")
     light_switch.assert_log("Turn-off Bottom light for Relay 3")
 
@@ -105,8 +107,10 @@ def test_tc_rm06_virtual_relay_state_restores_without_setting_physical_relay(lig
     """TC-RM06: Virtual state restores after reboot while the physical relay stays off."""
     light_switch.set_relay(3, True)
     assert light_switch.wait_for_entity_state("Relay 3", True)
-    time.sleep(2.0)
+    assert light_switch.wait_for_entity_state("Relay 3 GPIO energized since boot", False)
 
+    # test_light.yaml uses flash_write_interval: 1s; allow the state to be flushed before reboot.
+    time.sleep(2.0)
     light_switch.drain_logs()
     light_switch.restart()
 
@@ -114,3 +118,4 @@ def test_tc_rm06_virtual_relay_state_restores_without_setting_physical_relay(lig
     light_switch.assert_log("Relay 3: ON")
     assert light_switch.wait_for_entity_state("Relay 1", False)
     assert light_switch.wait_for_entity_state("Relay 3", True)
+    assert light_switch.wait_for_entity_state("Relay 3 GPIO energized since boot", False)
