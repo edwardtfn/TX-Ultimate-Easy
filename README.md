@@ -146,6 +146,7 @@ For more details, please refer to our **[Events docs](docs/events.md)**.
 #### Relay Modes
 - **Light Mode**: Exposes the relay as a light entity with brightness controls (if supported)
 - **Switch Mode**: Exposes the relay as a simple on/off switch entity
+- **Virtual Mode**: Exposes the relay as an on/off switch without switching the physical relay
 
 #### Button Actions
 - **None**: Allows using button events for custom automations
@@ -517,7 +518,7 @@ If the device isn't discovered automatically:
    - Settings → Devices & Services → ESPHome
    - Click on your device to access its configuration page
 3. Configure device parameters through Home Assistant UI:
-   - Relay modes (switch/light)
+   - Relay modes (switch/virtual/light)
    - Button actions
    - LED behaviors
    - Touch event duration (for differentiating clicks vs long-press)

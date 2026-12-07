@@ -28,9 +28,10 @@ substitutions:
   name: tx-qemu-light
   friendly_name: TX QEMU Light Relay Test
   device_format: EU
-  gang_count: 2
+  gang_count: 3
   relay_1_mode: "switch"
   relay_2_mode: "light"
+  relay_3_mode: "virtual"
   expose_relays_leds_to_ha: "true"
   touch_uart_rx_pin: GPIO3
   touch_uart_tx_pin: GPIO1
