@@ -24,19 +24,47 @@ logger:
   level: VERBOSE
   baud_rate: 115200
 
+preferences:
+  flash_write_interval: 1s
+
 substitutions:
   name: tx-qemu-light
   friendly_name: TX QEMU Light Relay Test
   device_format: EU
-  gang_count: 2
+  gang_count: 3
   relay_1_mode: "switch"
   relay_2_mode: "light"
+  relay_3_mode: "virtual"
   expose_relays_leds_to_ha: "true"
   touch_uart_rx_pin: GPIO3
   touch_uart_tx_pin: GPIO1
   # Emulator timing jitter has stretched 50 ms taps to ~900 ms, past the 500 ms default.
   # Use a threshold well clear of that jitter; the long-press holds in the tests exceed it.
   BUTTON_LONG_PRESS_DELAY: "2000"
+
+globals:
+  - id: test_relay_3_gpio_energized
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+output:
+  # Replace the GPIO output with a test double that latches any attempt to energize it.
+  - id: !extend output_relay_3
+    platform: template
+    pin: !remove
+    type: binary
+    write_action:
+      - lambda: |-
+          if (state) {
+            id(test_relay_3_gpio_energized) = true;
+          }
+
+binary_sensor:
+  - platform: template
+    id: test_relay_3_gpio_monitor
+    name: Relay 3 GPIO energized since boot
+    lambda: return id(test_relay_3_gpio_energized);
 
 external_components:
   - source:
