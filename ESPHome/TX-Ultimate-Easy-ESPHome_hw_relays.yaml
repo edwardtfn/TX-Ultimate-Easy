@@ -34,10 +34,10 @@ substitutions:
   RELAY_3_MODE_LOWER: ${ relay_3_mode | lower }
   RELAY_4_MODE_LOWER: ${ relay_4_mode | lower }
 
-  SL_RELAY_1_MODE: ${ 1 if RELAY_1_MODE_LOWER == "switch" else (3 if RELAY_1_MODE_LOWER == "virtual" else (2 if RELAY_1_MODE_LOWER == "light" else 0)) }
-  SL_RELAY_2_MODE: ${ 1 if RELAY_2_MODE_LOWER == "switch" else (3 if RELAY_2_MODE_LOWER == "virtual" else (2 if RELAY_2_MODE_LOWER == "light" else 0)) }
-  SL_RELAY_3_MODE: ${ 1 if RELAY_3_MODE_LOWER == "switch" else (3 if RELAY_3_MODE_LOWER == "virtual" else (2 if RELAY_3_MODE_LOWER == "light" else 0)) }
-  SL_RELAY_4_MODE: ${ 1 if RELAY_4_MODE_LOWER == "switch" else (3 if RELAY_4_MODE_LOWER == "virtual" else (2 if RELAY_4_MODE_LOWER == "light" else 0)) }
+  SL_RELAY_1_MODE: ${ 1 if RELAY_1_MODE_LOWER == "switch" else (2 if RELAY_1_MODE_LOWER == "light" else (3 if RELAY_1_MODE_LOWER == "virtual" else 0)) }
+  SL_RELAY_2_MODE: ${ 1 if RELAY_2_MODE_LOWER == "switch" else (2 if RELAY_2_MODE_LOWER == "light" else (3 if RELAY_2_MODE_LOWER == "virtual" else 0)) }
+  SL_RELAY_3_MODE: ${ 1 if RELAY_3_MODE_LOWER == "switch" else (2 if RELAY_3_MODE_LOWER == "light" else (3 if RELAY_3_MODE_LOWER == "virtual" else 0)) }
+  SL_RELAY_4_MODE: ${ 1 if RELAY_4_MODE_LOWER == "switch" else (2 if RELAY_4_MODE_LOWER == "light" else (3 if RELAY_4_MODE_LOWER == "virtual" else 0)) }
   RELAY_1_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_1_MODE_LOWER == "virtual" else "output_relay_1" }
   RELAY_2_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_2_MODE_LOWER == "virtual" else "output_relay_2" }
   RELAY_3_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_3_MODE_LOWER == "virtual" else "output_relay_3" }
@@ -113,7 +113,7 @@ globals:
   restore_mode: ${RELAYS_LIGHT_PARTITION_RESTORE_MODE}
 
 light:
-  # These lights drive physical relay outputs in switch and light modes.
+  # Relay lights keep the relay state and indicators synchronized in every mode.
   - id: light_output_1
     name: Light output 1
     output: ${RELAY_1_LIGHT_OUTPUT}
@@ -123,17 +123,13 @@ light:
     on_turn_on:
       then:
         - lambda: |-
-            if (${SL_RELAY_1_MODE} != 3) {
-              id(relay_1_state) = true;
-              show_relay_status->execute();
-            }
+            id(relay_1_state) = true;
+            show_relay_status->execute();
     on_turn_off:
       then:
         - lambda: |-
-            if (${SL_RELAY_1_MODE} != 3) {
-              id(relay_1_state) = false;
-              show_relay_status->execute();
-            }
+            id(relay_1_state) = false;
+            show_relay_status->execute();
   - id: light_output_2
     name: Light output 2
     output: ${RELAY_2_LIGHT_OUTPUT}
@@ -143,17 +139,13 @@ light:
     on_turn_on:
       then:
         - lambda: |-
-            if (${SL_RELAY_2_MODE} != 3) {
-              id(relay_2_state) = true;
-              show_relay_status->execute();
-            }
+            id(relay_2_state) = true;
+            show_relay_status->execute();
     on_turn_off:
       then:
         - lambda: |-
-            if (${SL_RELAY_2_MODE} != 3) {
-              id(relay_2_state) = false;
-              show_relay_status->execute();
-            }
+            id(relay_2_state) = false;
+            show_relay_status->execute();
   - id: light_output_3
     name: Light output 3
     output: ${RELAY_3_LIGHT_OUTPUT}
@@ -163,17 +155,13 @@ light:
     on_turn_on:
       then:
         - lambda: |-
-            if (${SL_RELAY_3_MODE} != 3) {
-              id(relay_3_state) = true;
-              show_relay_status->execute();
-            }
+            id(relay_3_state) = true;
+            show_relay_status->execute();
     on_turn_off:
       then:
         - lambda: |-
-            if (${SL_RELAY_3_MODE} != 3) {
-              id(relay_3_state) = false;
-              show_relay_status->execute();
-            }
+            id(relay_3_state) = false;
+            show_relay_status->execute();
   - id: light_output_4
     name: Light output 4
     output: ${RELAY_4_LIGHT_OUTPUT}
@@ -183,17 +171,13 @@ light:
     on_turn_on:
       then:
         - lambda: |-
-            if (${SL_RELAY_4_MODE} != 3) {
-              id(relay_4_state) = true;
-              show_relay_status->execute();
-            }
+            id(relay_4_state) = true;
+            show_relay_status->execute();
     on_turn_off:
       then:
         - lambda: |-
-            if (${SL_RELAY_4_MODE} != 3) {
-              id(relay_4_state) = false;
-              show_relay_status->execute();
-            }
+            id(relay_4_state) = false;
+            show_relay_status->execute();
 
   # These lights are used to indicate relay's statuses
   - id: light_rl_1_1_${LIGHT_MODE_BOTTOM_OR_LEFT_TEXT}
@@ -367,10 +351,10 @@ light:
         to: ${26 if IS_EU_MODEL else 8}
 
 output:
-  # No-op output prevents virtual relay restoration from touching a physical GPIO.
+  # No-op output keeps virtual relay states from reaching a physical GPIO.
   - id: output_virtual
     platform: template
-    type: float
+    type: binary
     write_action:
       - lambda: |-
           (void) state;
@@ -1230,29 +1214,11 @@ switch:
       return id(relay_1_state);
     turn_on_action:
       - lambda: id(relay_1_state) = true;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_1_MODE} != 3;
-          then:
-            - light.turn_on: light_output_1
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_1_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_on: light_output_1
       - lambda: if (id(pulse_1_delay).is_running()) id(pulse_1_delay).execute();
     turn_off_action:
       - lambda: id(relay_1_state) = false;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_1_MODE} != 3;
-          then:
-            - light.turn_off: light_output_1
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_1_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_off: light_output_1
     on_turn_on:
       - lambda: if (id(nr_pulse_1_time).state > 0) id(pulse_1_delay).execute();
     on_turn_off:
@@ -1267,29 +1233,11 @@ switch:
       return id(relay_2_state);
     turn_on_action:
       - lambda: id(relay_2_state) = true;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_2_MODE} != 3;
-          then:
-            - light.turn_on: light_output_2
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_2_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_on: light_output_2
       - lambda: if (id(pulse_2_delay).is_running()) id(pulse_2_delay).execute();
     turn_off_action:
       - lambda: id(relay_2_state) = false;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_2_MODE} != 3;
-          then:
-            - light.turn_off: light_output_2
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_2_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_off: light_output_2
     on_turn_on:
       - lambda: if (id(nr_pulse_2_time).state > 0) id(pulse_2_delay).execute();
     on_turn_off:
@@ -1304,29 +1252,11 @@ switch:
       return id(relay_3_state);
     turn_on_action:
       - lambda: id(relay_3_state) = true;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_3_MODE} != 3;
-          then:
-            - light.turn_on: light_output_3
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_3_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_on: light_output_3
       - lambda: if (id(pulse_3_delay).is_running()) id(pulse_3_delay).execute();
     turn_off_action:
       - lambda: id(relay_3_state) = false;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_3_MODE} != 3;
-          then:
-            - light.turn_off: light_output_3
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_3_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_off: light_output_3
     on_turn_on:
       - lambda: if (id(nr_pulse_3_time).state > 0) id(pulse_3_delay).execute();
     on_turn_off:
@@ -1341,29 +1271,11 @@ switch:
       return id(relay_4_state);
     turn_on_action:
       - lambda: id(relay_4_state) = true;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_4_MODE} != 3;
-          then:
-            - light.turn_on: light_output_4
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_4_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_on: light_output_4
       - lambda: if (id(pulse_4_delay).is_running()) id(pulse_4_delay).execute();
     turn_off_action:
       - lambda: id(relay_4_state) = false;
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_4_MODE} != 3;
-          then:
-            - light.turn_off: light_output_4
-      - if:
-          condition:
-            lambda: return ${SL_RELAY_4_MODE} == 3;
-          then:
-            - script.execute: show_relay_status
+      - light.turn_off: light_output_4
     on_turn_on:
       - lambda: if (id(nr_pulse_4_time).state > 0) id(pulse_4_delay).execute();
     on_turn_off:
