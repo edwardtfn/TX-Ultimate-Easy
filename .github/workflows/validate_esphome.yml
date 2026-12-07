@@ -55,7 +55,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino Core - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_core.yaml"
           version: latest
@@ -70,7 +70,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino Core - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_core.yaml"
           version: dev
@@ -83,7 +83,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino Basic - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_basic.yaml"
           version: latest
@@ -98,7 +98,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino Basic - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_basic.yaml"
           version: dev
@@ -112,7 +112,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino HW LEDs Individual - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_hw_leds_individual.yaml"
           version: latest
@@ -126,7 +126,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino Cover - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_cover.yaml"
           version: latest
@@ -140,7 +140,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino HW Relays - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_hw_relays.yaml"
           version: latest
@@ -154,7 +154,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino HW Speaker - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_hw_speaker.yaml"
           version: latest
@@ -168,7 +168,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino HW Vibration - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_hw_vibration.yaml"
           version: latest
@@ -182,7 +182,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino BLE Proxy - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_ble_proxy.yaml"
           version: latest
@@ -197,7 +197,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino BLE Proxy - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_ble_proxy.yaml"
           version: dev
@@ -211,7 +211,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino ESPNow example - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_espnow_example.yaml"
           version: latest
@@ -226,7 +226,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino ESPNow example - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_espnow_example.yaml"
           version: dev
@@ -240,7 +240,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino ESPNow sender - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_espnow_sender.yaml"
           version: latest
@@ -255,7 +255,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino ESPNow sender - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_espnow_sender.yaml"
           version: dev
@@ -269,7 +269,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino ESPNow receiver - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_espnow_receiver.yaml"
           version: latest
@@ -284,7 +284,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino ESPNow receiver - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_espnow_receiver.yaml"
           version: dev
@@ -299,7 +299,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build Arduino Instant Click Mode - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_ard_instant_click_mode.yaml"
           version: dev
@@ -314,7 +314,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF Core - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_core.yaml"
           version: latest
@@ -329,7 +329,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF Core - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_core.yaml"
           version: dev
@@ -343,7 +343,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF Basic - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_basic.yaml"
           version: latest
@@ -358,7 +358,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF Basic - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_basic.yaml"
           version: dev
@@ -372,7 +372,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF HW LEDs Individual - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_hw_leds_individual.yaml"
           version: latest
@@ -386,7 +386,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF Cover - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_cover.yaml"
           version: latest
@@ -400,7 +400,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF HW Relays - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_hw_relays.yaml"
           version: latest
@@ -414,7 +414,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF HW Speaker - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_hw_speaker.yaml"
           version: latest
@@ -428,7 +428,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF HW Vibration - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_hw_vibration.yaml"
           version: latest
@@ -442,7 +442,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF BLE Proxy - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_ble_proxy.yaml"
           version: latest
@@ -457,7 +457,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF BLE Proxy - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_ble_proxy.yaml"
           version: dev
@@ -471,7 +471,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF ESPNow example - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_espnow_example.yaml"
           version: latest
@@ -486,7 +486,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF ESPNow example - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_espnow_example.yaml"
           version: dev
@@ -500,7 +500,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF ESPNow sender - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_espnow_sender.yaml"
           version: latest
@@ -515,7 +515,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF ESPNow sender - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_espnow_sender.yaml"
           version: dev
@@ -529,7 +529,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF ESPNow receiver - latest
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_espnow_receiver.yaml"
           version: latest
@@ -544,7 +544,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF ESPNow receiver - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_espnow_receiver.yaml"
           version: dev
@@ -559,7 +559,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build IDF Instant Click Mode - dev
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667  # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e  # v8.2.0
         with:
           yaml-file: ".test/esphome_idf_instant_click_mode.yaml"
           version: dev
