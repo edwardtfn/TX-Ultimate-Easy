@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import subprocess
 import hashlib
+import re
 from typing import Optional
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -85,7 +86,13 @@ def get_compiler_identity(esphome_exe: str) -> str:
 
 def compute_build_fingerprint(esphome_exe: str, config_path: str) -> str:
     """Return a SHA-256 fingerprint of the compiler identity and of every file the firmware is built from."""
-    sources = [config_path, os.path.join(CONFIGS_DIR, "qemu_stubs.h")]
+    sources = [config_path]
+    if os.path.isdir(CONFIGS_DIR):
+        sources.extend(
+            os.path.join(CONFIGS_DIR, fname)
+            for fname in os.listdir(CONFIGS_DIR)
+            if fname.endswith(".h")
+        )
     for source_dir in ("ESPHome", "components", "versioning"):
         for root, dirs, files in os.walk(os.path.join(REPO_DIR, source_dir)):
             dirs[:] = [d for d in dirs if d != "__pycache__"]
@@ -171,10 +178,12 @@ def build_and_pad_firmware(
         abs_components = os.path.join(REPO_DIR, "components").replace("\\", "/")
         abs_esphome = os.path.join(REPO_DIR, "ESPHome").replace("\\", "/")
         abs_stubs = os.path.join(CONFIGS_DIR, "qemu_stubs.h").replace("\\", "/")
+        abs_audio_stubs = os.path.join(CONFIGS_DIR, "audio_qemu_stubs.h").replace("\\", "/")
 
         content = content.replace("../../components", abs_components)
         content = content.replace("../../ESPHome", abs_esphome)
-        content = content.replace("qemu_stubs.h", abs_stubs)
+        content = re.sub(r"(?<![A-Za-z0-9_])audio_qemu_stubs\.h", lambda _: abs_audio_stubs, content)
+        content = re.sub(r"(?<![A-Za-z0-9_])qemu_stubs\.h", lambda _: abs_stubs, content)
 
         # Inject build_path under esphome
         build_path_str = target_build_dir.replace("\\", "/")
@@ -243,4 +252,7 @@ def ensure_all_test_assets(force: bool = False, build_cache_dir: str = DEFAULT_B
     cover_flash = build_and_pad_firmware(
         "test_cover.yaml", "qemu_flash_cover.bin", force=force, build_cache_dir=build_cache_dir
     )
-    return std_flash, inst_flash, light_flash, cover_flash
+    audio_flash = build_and_pad_firmware(
+        "test_audio_playback.yaml", "qemu_flash_audio.bin", force=force, build_cache_dir=build_cache_dir
+    )
+    return std_flash, inst_flash, light_flash, cover_flash, audio_flash

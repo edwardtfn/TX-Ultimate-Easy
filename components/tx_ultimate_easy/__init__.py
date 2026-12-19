@@ -1,11 +1,15 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
+import esphome.final_validate as fv
 from esphome import automation
 from esphome.components import uart
 from esphome.const import (
     CONF_ID,
+    __version__ as ESPHOME_VERSION,
 )
+from esphome.core import ID
 import logging
+import re
 
 CODEOWNERS = ["@edwardtfn"]
 DEPENDENCIES = ['uart']
@@ -28,6 +32,17 @@ CONF_ON_LONG_TOUCH_RELEASE = "on_long_touch_release"
 # Device format options
 DEVICE_FORMAT_EU = "EU"
 DEVICE_FORMAT_US = "US"
+
+MIN_MONO_FIX_ESPHOME_VERSION = (2026, 11, 0)
+EMBEDDED_SPEAKER_ID = "speaker_embedded"
+# Only master volume/mute controls may target speaker_embedded directly while a mixer owns it.
+# State checks like speaker.is_playing/is_stopped are intentionally excluded: the mixer handles
+# concurrency (and speaker_embedded uses timeout: never), so callers should check their own source speaker.
+ALLOWED_DIRECT_SPEAKER_KEYS = (
+    "speaker.volume_set",
+    "speaker.mute_on",
+    "speaker.mute_off",
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -201,3 +216,75 @@ async def to_code(config):
     await register_tx_ultimate_easy(var, config)
 
     cg.add_define("USE_TX_ULTIMATE_EASY")
+
+
+def _parse_esphome_version(version_str):
+    """Parse major.minor.patch from an ESPHome version string, or return None."""
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", str(version_str))
+    if not match:
+        return None
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+
+
+def _id_str(value):
+    """Return string form of an ESPHome ID or value, or empty string if None."""
+    return str(value) if value is not None else ""
+
+
+def _find_direct_speaker_refs(node, target_id, path=""):
+    """Recursively locate any non-declaration ID reference to target_id outside the owning mixer/controls."""
+    if isinstance(node, ID):
+        return [path] if (not node.is_declaration and _id_str(node) == target_id) else []
+    findings = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key not in ALLOWED_DIRECT_SPEAKER_KEYS:
+                findings.extend(_find_direct_speaker_refs(value, target_id, f"{path}.{key}" if path else str(key)))
+    elif isinstance(node, list):
+        for idx, item in enumerate(node):
+            if (
+                path == "speaker"
+                and isinstance(item, dict)
+                and item.get("platform") == "mixer"
+                and _id_str(item.get("output_speaker")) == target_id
+            ):
+                continue
+            findings.extend(_find_direct_speaker_refs(item, target_id, f"{path}[{idx}]"))
+    return findings
+
+
+def _validate_audio_mixer_routing(config):
+    """Warn on ESPHome < 2026.11.0 and reject direct references to speaker_embedded when a mixer owns it."""
+    fconf = fv.full_config.get()
+    speakers = fconf.get("speaker") or []
+    has_embedded_mixer = any(
+        isinstance(sp, dict)
+        and sp.get("platform") == "mixer"
+        and _id_str(sp.get("output_speaker")) == EMBEDDED_SPEAKER_ID
+        for sp in speakers
+    )
+    if not has_embedded_mixer:
+        return config
+
+    parsed_version = _parse_esphome_version(ESPHOME_VERSION)
+    if parsed_version is not None and parsed_version < MIN_MONO_FIX_ESPHOME_VERSION:
+        _LOGGER.warning(
+            "TX Ultimate Easy media_player uses 16-bit mono I2S output on ESP32, which can suffer "
+            "from odd-sample alignment distortion on ESPHome < 2026.11.0 (detected %s). "
+            "Upgrade to ESPHome 2026.11.0 or newer (esphome/esphome#20806).",
+            ESPHOME_VERSION,
+        )
+
+    direct_refs = _find_direct_speaker_refs(fconf, EMBEDDED_SPEAKER_ID)
+    if direct_refs:
+        joined = ", ".join(direct_refs)
+        raise cv.Invalid(
+            f"Direct reference(s) to '{EMBEDDED_SPEAKER_ID}' found while a mixer is active ({joined}). "
+            "Route audio through a mixer_speaker_embedded source speaker "
+            "(e.g. 'click_speaker_embedded' or 'rtttl_speaker_embedded') instead."
+        )
+
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _validate_audio_mixer_routing
