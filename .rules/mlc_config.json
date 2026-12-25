@@ -1,4 +1,5 @@
 {
+    "aliveStatusCodes": [200, 206, 403, 429],
     "ignorePatterns": [
       {
         "pattern": "^http://homeassistant\\.local.*$"
