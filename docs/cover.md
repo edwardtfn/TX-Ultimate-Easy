@@ -89,3 +89,51 @@ To turn this off, set **Relay N light mode** of the cover relays to **Disabled**
 > [!NOTE]
 > On a direction reversal, the wait time is counted as travel time, so the estimated position can drift slightly.
 > A full open or close resyncs it, especially with `cover_manual_control: true`.
+
+## Dual cover (4-gang devices)
+
+The `TX-Ultimate-Easy-ESPHome_cover_dual.yaml` package drives two independent covers from a 4-gang device.
+Each cover has its own `cover` entity, travel times and interlock, and works as described above.
+
+The relays are fixed, so the outer buttons sit over the "open" relays and the inner ones over the "close" relays:
+
+| Cover | Open relay | Close relay |
+| ----- | ---------- | ----------- |
+| Cover 1 | 1 | 2 |
+| Cover 2 | 4 | 3 |
+
+> [!IMPORTANT]
+> Use either `TX-Ultimate-Easy-ESPHome_cover.yaml` or `TX-Ultimate-Easy-ESPHome_cover_dual.yaml`, never both.
+> They define the same IDs, so a configuration with both is rejected with a duplicate ID error.
+
+1. Add the package to your device YAML and disable all four relays:
+
+   ```yaml
+   substitutions:
+     gang_count: 4
+     relay_1_mode: disabled  # Used by cover 1 (open)
+     relay_2_mode: disabled  # Used by cover 1 (close)
+     relay_3_mode: disabled  # Used by cover 2 (close)
+     relay_4_mode: disabled  # Used by cover 2 (open)
+
+   packages:
+     remote_package:
+       url: https://github.com/edwardtfn/TX-Ultimate-Easy
+       ref: main
+       refresh: 5min
+       files:
+         - ESPHome/TX-Ultimate-Easy-ESPHome_core.yaml
+         - ESPHome/TX-Ultimate-Easy-ESPHome_standard.yaml
+         - ESPHome/TX-Ultimate-Easy-ESPHome_cover_dual.yaml
+   ```
+
+2. Optionally, adjust the defaults with substitutions. They match the single cover ones, prefixed with `cover1_` or
+   `cover2_` instead of `cover_`: `cover1_name`, `cover1_device_class`, `cover1_open_duration`,
+   `cover1_close_duration`, `cover1_interlock_wait_time`, `cover1_has_built_in_endstop`, `cover1_manual_control`,
+   and the same for `cover2_`. The names default to `Cover 1` and `Cover 2`.
+
+3. Flash the device, then in Home Assistant:
+   - Set **Cover 1 open duration**, **Cover 1 close duration**, **Cover 2 open duration** and
+     **Cover 2 close duration** to the measured travel times.
+   - Set the **Button N action** of each button to **Cover 1 open**, **Cover 1 close**, **Cover 2 open** or
+     **Cover 2 close**. A button only stops the cover it controls.
