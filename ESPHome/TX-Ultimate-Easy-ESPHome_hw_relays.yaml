@@ -14,10 +14,10 @@
 substitutions:
   expose_relays_leds_to_ha: false
 
-  relay_1_mode: switch  # 'switch', 'light', or 'disabled'
-  relay_2_mode: switch  # 'switch', 'light', or 'disabled'
-  relay_3_mode: switch  # 'switch', 'light', or 'disabled'
-  relay_4_mode: switch  # 'switch', 'light', or 'disabled'
+  relay_1_mode: switch  # 'switch', 'virtual', 'light', or 'disabled'
+  relay_2_mode: switch  # 'switch', 'virtual', 'light', or 'disabled'
+  relay_3_mode: switch  # 'switch', 'virtual', 'light', or 'disabled'
+  relay_4_mode: switch  # 'switch', 'virtual', 'light', or 'disabled'
 
   relay_1_pulse_time: '0'  # 0 - pulse disabled, otherwise time in seconds to turn_off
   relay_2_pulse_time: '0'  # 0 - pulse disabled, otherwise time in seconds to turn_off
@@ -34,12 +34,17 @@ substitutions:
   RELAY_3_MODE_LOWER: ${ relay_3_mode | lower }
   RELAY_4_MODE_LOWER: ${ relay_4_mode | lower }
 
-  SL_RELAY_1_MODE: ${ 1 if RELAY_1_MODE_LOWER == "switch" else (2 if RELAY_1_MODE_LOWER == "light" else 0) }
-  SL_RELAY_2_MODE: ${ 1 if RELAY_2_MODE_LOWER == "switch" else (2 if RELAY_2_MODE_LOWER == "light" else 0) }
-  SL_RELAY_3_MODE: ${ 1 if RELAY_3_MODE_LOWER == "switch" else (2 if RELAY_3_MODE_LOWER == "light" else 0) }
-  SL_RELAY_4_MODE: ${ 1 if RELAY_4_MODE_LOWER == "switch" else (2 if RELAY_4_MODE_LOWER == "light" else 0) }
+  SL_RELAY_1_MODE: ${ 1 if RELAY_1_MODE_LOWER == "switch" else (2 if RELAY_1_MODE_LOWER == "light" else (3 if RELAY_1_MODE_LOWER == "virtual" else 0)) }
+  SL_RELAY_2_MODE: ${ 1 if RELAY_2_MODE_LOWER == "switch" else (2 if RELAY_2_MODE_LOWER == "light" else (3 if RELAY_2_MODE_LOWER == "virtual" else 0)) }
+  SL_RELAY_3_MODE: ${ 1 if RELAY_3_MODE_LOWER == "switch" else (2 if RELAY_3_MODE_LOWER == "light" else (3 if RELAY_3_MODE_LOWER == "virtual" else 0)) }
+  SL_RELAY_4_MODE: ${ 1 if RELAY_4_MODE_LOWER == "switch" else (2 if RELAY_4_MODE_LOWER == "light" else (3 if RELAY_4_MODE_LOWER == "virtual" else 0)) }
+  RELAY_1_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_1_MODE_LOWER == "virtual" else "output_relay_1" }
+  RELAY_2_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_2_MODE_LOWER == "virtual" else "output_relay_2" }
+  RELAY_3_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_3_MODE_LOWER == "virtual" else "output_relay_3" }
+  RELAY_4_LIGHT_OUTPUT: ${ "output_virtual" if RELAY_4_MODE_LOWER == "virtual" else "output_relay_4" }
 
   RELAY_MODE_TEXT_SWITCH: "Switch"
+  RELAY_MODE_TEXT_VIRTUAL: "Virtual"
   RELAY_MODE_TEXT_LIGHT: "Light"
   RELAY_MODE_TEXT_NOT_USED: "Not in use"
 
@@ -108,10 +113,10 @@ globals:
   restore_mode: ${RELAYS_LIGHT_PARTITION_RESTORE_MODE}
 
 light:
-  # These lights are used for the physical relays to be shown as lights
+  # Relay lights keep the relay state and indicators synchronized in every mode.
   - id: light_output_1
     name: Light output 1
-    output: output_relay_1
+    output: ${RELAY_1_LIGHT_OUTPUT}
     platform: binary
     internal: ${SL_RELAY_1_MODE != 2 or gang_count < 1}
     restore_mode: ${RELAYS_LIGHT_RESTORE_MODE}
@@ -127,7 +132,7 @@ light:
             show_relay_status->execute();
   - id: light_output_2
     name: Light output 2
-    output: output_relay_2
+    output: ${RELAY_2_LIGHT_OUTPUT}
     platform: binary
     internal: ${SL_RELAY_2_MODE != 2 or gang_count < 2}
     restore_mode: ${RELAYS_LIGHT_RESTORE_MODE}
@@ -143,7 +148,7 @@ light:
             show_relay_status->execute();
   - id: light_output_3
     name: Light output 3
-    output: output_relay_3
+    output: ${RELAY_3_LIGHT_OUTPUT}
     platform: binary
     internal: ${SL_RELAY_3_MODE != 2 or gang_count < 3}
     restore_mode: ${RELAYS_LIGHT_RESTORE_MODE}
@@ -159,7 +164,7 @@ light:
             show_relay_status->execute();
   - id: light_output_4
     name: Light output 4
-    output: output_relay_4
+    output: ${RELAY_4_LIGHT_OUTPUT}
     platform: binary
     internal: ${SL_RELAY_4_MODE != 2 or gang_count < 4}
     restore_mode: ${RELAYS_LIGHT_RESTORE_MODE}
@@ -346,6 +351,13 @@ light:
         to: ${26 if IS_EU_MODEL else 8}
 
 output:
+  # No-op output keeps virtual relay states from reaching a physical GPIO.
+  - id: output_virtual
+    platform: template
+    type: binary
+    write_action:
+      - lambda: |-
+          (void) state;
   - id: output_relay_1
     platform: gpio
     pin: GPIO18
@@ -1152,7 +1164,7 @@ number:
     id: nr_pulse_1_time
     name: "Relay 1 Pulse Time"
     initial_value: ${relay_1_pulse_time}
-    internal: ${SL_RELAY_1_MODE != 1 or gang_count < 1 or pulse_time_internal}
+    internal: ${SL_RELAY_1_MODE != 1 and SL_RELAY_1_MODE != 3 or gang_count < 1 or pulse_time_internal}
     <<: *number_pulse_time_base
     on_value_range:
       below: 0
@@ -1163,7 +1175,7 @@ number:
     id: nr_pulse_2_time
     name: "Relay 2 Pulse Time"
     initial_value: ${relay_2_pulse_time}
-    internal: ${SL_RELAY_2_MODE != 1 or gang_count < 2 or pulse_time_internal}
+    internal: ${SL_RELAY_2_MODE != 1 and SL_RELAY_2_MODE != 3 or gang_count < 2 or pulse_time_internal}
     <<: *number_pulse_time_base
     on_value_range:
       below: 0
@@ -1174,7 +1186,7 @@ number:
     id: nr_pulse_3_time
     name: "Relay 3 Pulse Time"
     initial_value: ${relay_3_pulse_time}
-    internal: ${SL_RELAY_3_MODE != 1 or gang_count < 3 or pulse_time_internal}
+    internal: ${SL_RELAY_3_MODE != 1 and SL_RELAY_3_MODE != 3 or gang_count < 3 or pulse_time_internal}
     <<: *number_pulse_time_base
     on_value_range:
       below: 0
@@ -1185,7 +1197,7 @@ number:
     id: nr_pulse_4_time
     name: "Relay 4 Pulse Time"
     initial_value: ${relay_4_pulse_time}
-    internal: ${SL_RELAY_4_MODE != 1 or gang_count < 4 or pulse_time_internal}
+    internal: ${SL_RELAY_4_MODE != 1 and SL_RELAY_4_MODE != 3 or gang_count < 4 or pulse_time_internal}
     <<: *number_pulse_time_base
     on_value_range:
       below: 0
@@ -1195,7 +1207,7 @@ number:
 switch:
   - id: sw_relay_1
     name: Relay 1
-    internal: ${SL_RELAY_1_MODE != 1 or gang_count < 1}
+    internal: ${SL_RELAY_1_MODE != 1 and SL_RELAY_1_MODE != 3 or gang_count < 1}
     restore_mode: ${RELAYS_SWITCH_RESTORE_MODE}
     platform: template
     lambda: |-
@@ -1214,7 +1226,7 @@ switch:
 
   - id: sw_relay_2
     name: Relay 2
-    internal: ${SL_RELAY_2_MODE != 1 or gang_count < 2}
+    internal: ${SL_RELAY_2_MODE != 1 and SL_RELAY_2_MODE != 3 or gang_count < 2}
     restore_mode: ${RELAYS_SWITCH_RESTORE_MODE}
     platform: template
     lambda: |-
@@ -1233,7 +1245,7 @@ switch:
 
   - id: sw_relay_3
     name: Relay 3
-    internal: ${SL_RELAY_3_MODE != 1 or gang_count < 3}
+    internal: ${SL_RELAY_3_MODE != 1 and SL_RELAY_3_MODE != 3 or gang_count < 3}
     restore_mode: ${RELAYS_SWITCH_RESTORE_MODE}
     platform: template
     lambda: |-
@@ -1252,7 +1264,7 @@ switch:
 
   - id: sw_relay_4
     name: Relay 4
-    internal: ${SL_RELAY_4_MODE != 1 or gang_count < 4}
+    internal: ${SL_RELAY_4_MODE != 1 and SL_RELAY_4_MODE != 3 or gang_count < 4}
     restore_mode: ${RELAYS_SWITCH_RESTORE_MODE}
     platform: template
     lambda: |-

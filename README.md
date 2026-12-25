@@ -146,6 +146,7 @@ For more details, please refer to our **[Events docs](docs/events.md)**.
 #### Relay Modes
 - **Light Mode**: Exposes the relay as a light entity with brightness controls (if supported)
 - **Switch Mode**: Exposes the relay as a simple on/off switch entity
+- **Virtual Mode**: Exposes the relay as an on/off switch without switching the physical relay
 
 #### Button Actions
 - **None**: Allows using button events for custom automations
@@ -517,7 +518,6 @@ If the device isn't discovered automatically:
    - Settings → Devices & Services → ESPHome
    - Click on your device to access its configuration page
 3. Configure device parameters through Home Assistant UI:
-   - Relay modes (switch/light)
    - Button actions
    - LED behaviors
    - Touch event duration (for differentiating clicks vs long-press)
@@ -530,7 +530,16 @@ If the device isn't discovered automatically:
    - Check haptic/audio feedback if enabled
 
 > [!NOTE]  
-> Model format and gang count are now configured in YAML and require firmware recompilation to change. Other settings can be adjusted through the Home Assistant UI without recompiling.
+> Model format, gang count, and relay modes are configured in YAML and require firmware recompilation to change. Other settings can be adjusted through the Home Assistant UI without recompiling.
+
+To select a relay mode, set the corresponding YAML substitution, for example:
+
+```yaml
+substitutions:
+  relay_3_mode: virtual
+```
+
+In `virtual` mode the relay state and indicators work normally, but its physical relay always stays off. Any device wired to that relay will not receive power.
 
 ## Usage
 
@@ -548,7 +557,7 @@ TX Ultimate Easy offers extensive configuration options:
 
 - Touch panel gestures
 - LED colors, patterns, and behaviors
-- Relay modes and functions
+- Relay modes and functions (configured through YAML substitutions)
 - Audio and haptic feedback settings
 - Network and connectivity options
 - Optional Bluetooth proxy functionality

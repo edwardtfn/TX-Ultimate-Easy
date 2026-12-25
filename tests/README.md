@@ -30,7 +30,8 @@ The test suite is fully self-contained within the repository and automatically m
      - `test_standard.yaml`: Core (Buttons + LEDs + Touchpad) + Relays + Vibration + Night Mode.
      - `test_instant.yaml`: Core (Buttons + LEDs + Touchpad) + Relays +
        **Instant Click Mode** (`instant_click_mode: true`).
-     - `test_light.yaml`: Mixed Gang Presentation (`relay_1_mode: switch`, `relay_2_mode: light`).
+     - `test_light.yaml`: Mixed Gang Presentation (`relay_1_mode: switch`, `relay_2_mode: light`,
+       `relay_3_mode: virtual`).
      - `test_cover.yaml`: Core + Relays + Cover (relays 1 and 2 drive the cover, relay 3 is a regular relay).
    - Pads the factory binaries into 8MB raw flash images.
    - Recompiles only when the content of a source file (`ESPHome/`, `components/`, `versioning/`,
@@ -88,11 +89,12 @@ The test suite is partitioned into 12 focused test modules:
    - First mode change post-boot (`TC-L07`): changing light mode immediately after boot applies without dropped frames.
    - Side light turn-off restoration (`TC-L08`): turning off ambient side partitions must restore active relay indicators.
 
-5. **`tests/test_relay_modes.py` (4 Tests)**:
-   - Entity domain separation: `switch.relay_1` vs `light.light_output_2`.
+5. **`tests/test_relay_modes.py` (6 Tests)**:
+   - Entity domain separation for switch, light, and virtual relay modes.
    - Remote Home Assistant `light.turn_on` and `light.turn_off` commands controlling relay GPIO.
    - Physical touch press on light-configured gang toggling the light entity via internal switch cascade.
    - Inching pulse time exclusion: pulse number entities are strictly excluded for light-mode gangs.
+   - Virtual relay state and LEDs update without a physical output; its state is restored after reboot.
 
 6. **`tests/test_timing_pulse.py` (9 Tests)**:
    - Touch press duration measurement and logging accuracy.
