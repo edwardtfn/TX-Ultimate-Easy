@@ -1,0 +1,22 @@
+---
+substitutions:
+  device_format: ${ ["EU", "US"] | random }
+  gang_count: 4  # The dual cover requires a 4-gang device
+  relay_1_mode: disabled  # Used by cover 1 (open)
+  relay_2_mode: disabled  # Used by cover 1 (close)
+  relay_3_mode: disabled  # Used by cover 2 (close)
+  relay_4_mode: disabled  # Used by cover 2 (open)
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components:
+      - tx_ultimate_easy
+
+packages:
+  common_arduino: !include common_ard.yaml
+  core_package: !include ../ESPHome/TX-Ultimate-Easy-ESPHome_core.yaml
+  standard_package: !include ../ESPHome/TX-Ultimate-Easy-ESPHome_standard.yaml
+  cover_package: !include ../ESPHome/TX-Ultimate-Easy-ESPHome_cover_dual.yaml
+...

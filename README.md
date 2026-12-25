@@ -146,6 +146,7 @@ For more details, please refer to our **[Events docs](docs/events.md)**.
 #### Relay Modes
 - **Light Mode**: Exposes the relay as a light entity with brightness controls (if supported)
 - **Switch Mode**: Exposes the relay as a simple on/off switch entity
+- **Virtual Mode**: Exposes the relay as an on/off switch without switching the physical relay
 
 #### Button Actions
 - **None**: Allows using button events for custom automations
@@ -171,6 +172,8 @@ All device behaviors can be customized through Home Assistant automations withou
 
 Night Mode freezes the LEDs at a fixed color and brightness and, optionally,
 suppresses vibration and click-sound feedback. The state survives reboots.
+Like all settings, changes are written to flash within a minute (ESPHome's default),
+so a power cut right after a change may bring back the previous setting.
 
 **Entities exposed to Home Assistant:**
 
@@ -317,7 +320,7 @@ For setup, see **[ESP-NOW docs](docs/espnow.md)**.
 
 Add the cover package so two relays drive a motorized cover, with a software interlock between both directions.
 The cover is exposed to Home Assistant as a `cover` entity and can be controlled locally from the buttons.
-Requires a 2, 3 or 4-gang device. For setup, see **[Cover docs](docs/cover.md)**.
+Requires a 2, 3 or 4-gang device. A 4-gang device can also drive two independent covers. For setup, see **[Cover docs](docs/cover.md)**.
 
 #### Instant Click Mode
 By default, a button click is only acted upon after the touch is released and the multi-click window expires,
@@ -377,25 +380,28 @@ substitutions:
 packages:
   remote_package:
     url: https://github.com/edwardtfn/TX-Ultimate-Easy
-    ref: main  # Or you can specify a version tag for controlled updates, like `ref: v2024.12.2`
+    ref: stable  # Or you can specify a version, like `ref: v2024.12.6` or `ref: latest` to the latest non-stable
     refresh: 5min
     files:
-      # Core (essential) packages
-      - ESPHome/TX-Ultimate-Easy-ESPHome_common.yaml      # Basic shared settings
-      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_buttons.yaml  # Button logic
-      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_leds.yaml     # LED configuration
-      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_touch.yaml    # Touch panel support
+      # Core (essential) packages - Do not disable these unless you know what you're doing
+      - ESPHome/TX-Ultimate-Easy-ESPHome_common.yaml              # Basic shared settings
+      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_buttons.yaml          # Button logic
+      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_leds.yaml             # LED configuration
+      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_leds_individual.yaml  # One light per LED
+      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_touch.yaml            # Touch panel support
 
-      # Optional but recommended packages
-      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_relays.yaml     # Relay control
-      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_vibration.yaml  # Haptic feedback
+      # Optional functionality - Can be enabled/disabled as needed
+      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_relays.yaml       # Relay control
+      - ESPHome/TX-Ultimate-Easy-ESPHome_hw_vibration.yaml    # Haptic feedback
+      - ESPHome/TX-Ultimate-Easy-ESPHome_night_mode.yaml      # Night Mode (requires relays)
+      # - ESPHome/TX-Ultimate-Easy-ESPHome_cover.yaml         # Cover (requires 2+ gangs, see docs/cover.md)
 
       # Audio options (use none or choose only one - using both will fail)
-      - ESPHome/TX-Ultimate-Easy-ESPHome_media_player.yaml  # Media player (Recommended for most users)
-      # - ESPHome/TX-Ultimate-Easy-ESPHome_hw_speaker.yaml  # Basic speaker
+      - ESPHome/TX-Ultimate-Easy-ESPHome_media_player.yaml    # Media player (Recommended for most users)
+      # - ESPHome/TX-Ultimate-Easy-ESPHome_hw_speaker.yaml    # Basic speaker
 
-      # Advanced/Optional/Add-ons
-      # - ESPHome/TX-Ultimate-Easy-ESPHome_espnow.yaml    # Add support to ESP-NOW
+      # Add-ons
+      # - ESPHome/TX-Ultimate-Easy-ESPHome_espnow.yaml        # ESP-NOW (see docs/espnow.md)
 ```
 
 > [!NOTE]
@@ -517,7 +523,6 @@ If the device isn't discovered automatically:
    - Settings → Devices & Services → ESPHome
    - Click on your device to access its configuration page
 3. Configure device parameters through Home Assistant UI:
-   - Relay modes (switch/light)
    - Button actions
    - LED behaviors
    - Touch event duration (for differentiating clicks vs long-press)
@@ -530,7 +535,16 @@ If the device isn't discovered automatically:
    - Check haptic/audio feedback if enabled
 
 > [!NOTE]  
-> Model format and gang count are now configured in YAML and require firmware recompilation to change. Other settings can be adjusted through the Home Assistant UI without recompiling.
+> Model format, gang count, and relay modes are configured in YAML and require firmware recompilation to change. Other settings can be adjusted through the Home Assistant UI without recompiling.
+
+To select a relay mode, set the corresponding YAML substitution, for example:
+
+```yaml
+substitutions:
+  relay_3_mode: virtual
+```
+
+In `virtual` mode the relay state and indicators work normally, but its physical relay always stays off. Any device wired to that relay will not receive power.
 
 ## Usage
 
@@ -548,7 +562,7 @@ TX Ultimate Easy offers extensive configuration options:
 
 - Touch panel gestures
 - LED colors, patterns, and behaviors
-- Relay modes and functions
+- Relay modes and functions (configured through YAML substitutions)
 - Audio and haptic feedback settings
 - Network and connectivity options
 - Optional Bluetooth proxy functionality

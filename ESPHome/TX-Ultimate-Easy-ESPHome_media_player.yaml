@@ -59,6 +59,10 @@ media_player:
                                                   id(persistent_media_player_volume));
             }
 
+rtttl:
+  - id: !extend rtttl_speaker
+    speaker: rtttl_speaker_embedded
+
 script:
   - id: !extend boot_sequence
     then:
@@ -100,13 +104,28 @@ script:
           ESP_LOGI("${TAG_MEDIA_PLAYER}", "Initial volume sync: %" PRIu8 "%% (restored from persistence)",
                                               id(persistent_media_player_volume));
 
+  - id: !extend speaker_play_click_audio
+    then:
+      - speaker.play:
+          id: !remove speaker_embedded
+      - speaker.play:
+          id: click_speaker_embedded
+          data: ${click_sound_data}
+
 speaker:
   - platform: mixer
     id: mixer_speaker_embedded
     output_speaker: speaker_embedded
+    # All TX-Ultimate-Easy audio sources (media_pipeline, announcement_pipeline, click_speaker_embedded,
+    # and rtttl_speaker_embedded) route through mixer_speaker_embedded so speaker_embedded has a single
+    # writer and consistent 16-bit mono framing (ESPHome 2026.11.0+ fixes ESP32 mono pair alignment;
+    # see esphome/esphome#20806).
     source_speakers:
       - id: announcement_speaker_embedded
       - id: media_speaker_embedded
+      - id: click_speaker_embedded
+        timeout: never
+      - id: rtttl_speaker_embedded
   - platform: resampler
     id: announcement_spk_resampling_input
     output_speaker: announcement_speaker_embedded

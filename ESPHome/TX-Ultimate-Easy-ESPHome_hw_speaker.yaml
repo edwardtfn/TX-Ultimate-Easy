@@ -158,7 +158,7 @@ number:
     internal: false
     disabled_by_default: true
     entity_category: config
-    device_class: sound_pressure
+    icon: mdi:volume-high
     restore_value: true
     optimistic: true
     set_action:
@@ -208,9 +208,13 @@ script:
           then:
             []
           else:
-            - speaker.play:
-                id: speaker_embedded
-                data: ${click_sound_data}
+            - script.execute: speaker_play_click_audio
+
+  - id: speaker_play_click_audio
+    then:
+      - speaker.play:
+          id: speaker_embedded
+          data: ${click_sound_data}
 
   - id: speaker_setup
     then:
@@ -223,9 +227,25 @@ script:
                 - "On release"
                 - "Always"
           then:
-            - lambda: speaker_embedded->start();
+            - lambda: |-
+                #ifdef TX_ULTIMATE_EASY_MEDIA_PLAYER
+                // SourceSpeaker::send_command_() lacks I2SAudioSpeaker's is_ready() guard and
+                // asserts if called from select.on_value before setup() creates event_group_.
+                if (click_speaker_embedded->is_ready() && !click_speaker_embedded->is_failed()) {
+                  click_speaker_embedded->start();
+                }
+                #else
+                speaker_embedded->start();
+                #endif  // TX_ULTIMATE_EASY_MEDIA_PLAYER
           else:
-            - lambda: speaker_embedded->stop();
+            - lambda: |-
+                #ifdef TX_ULTIMATE_EASY_MEDIA_PLAYER
+                if (click_speaker_embedded->is_ready() && !click_speaker_embedded->is_failed()) {
+                  click_speaker_embedded->stop();
+                }
+                #else
+                speaker_embedded->stop();
+                #endif  // TX_ULTIMATE_EASY_MEDIA_PLAYER
 
   - id: !extend touch_on_multi_touch_release
     then:
@@ -235,16 +255,9 @@ script:
     mode: restart
     then:
       - lambda: |-
-          // Remove this after ESPHome v2026.1.0 is released
-          #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 0, 0)  // Code for ESPHome newer than v2026.0.0
           if (sl_touch_speaker_feedback->current_option() != "Disabled") {
             speaker_play_click->execute();
           }
-          #else
-          if (strcmp(sl_touch_speaker_feedback->current_option(), "Disabled") != 0) {
-            speaker_play_click->execute();
-          }
-          #endif
 
   - id: !extend touch_on_press
     then:
@@ -254,18 +267,10 @@ script:
     mode: restart
     then:
       - lambda: |-
-          // Remove this after ESPHome v2026.1.0 is released
-          #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 0, 0)  // Code for ESPHome newer than v2026.0.0
           if (sl_touch_speaker_feedback->current_option() == "On press" or
               sl_touch_speaker_feedback->current_option() == "Always") {
             speaker_play_click->execute();
           }
-          #else
-          if (strcmp(sl_touch_speaker_feedback->current_option(), "On press") == 0 or
-              strcmp(sl_touch_speaker_feedback->current_option(), "Always") == 0) {
-            speaker_play_click->execute();
-          }
-          #endif
 
   - id: !extend touch_on_release
     then:
@@ -275,18 +280,10 @@ script:
     mode: restart
     then:
       - lambda: |-
-          // Remove this after ESPHome v2026.1.0 is released
-          #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 0, 0)  // Code for ESPHome newer than v2026.0.0
           if (sl_touch_speaker_feedback->current_option() == "On release" or
               sl_touch_speaker_feedback->current_option() == "Always") {
             speaker_play_click->execute();
           }
-          #else
-          if (strcmp(sl_touch_speaker_feedback->current_option(), "On release") == 0 or
-              strcmp(sl_touch_speaker_feedback->current_option(), "Always") == 0) {
-            speaker_play_click->execute();
-          }
-          #endif
 
 select:
   - id: sl_touch_speaker_feedback

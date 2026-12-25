@@ -26,15 +26,20 @@ The test suite is fully self-contained within the repository and automatically m
      missing on a clean clone.
 
 2. **Automated Multi-Target Builds & Flash Caching**:
-   - Compiles four isolated firmware targets to local temporary storage (preventing network locks):
+   - Compiles six isolated firmware targets to local temporary storage (preventing network locks):
      - `test_standard.yaml`: Core (Buttons + LEDs + Touchpad) + Relays + Vibration + Night Mode.
      - `test_instant.yaml`: Core (Buttons + LEDs + Touchpad) + Relays +
        **Instant Click Mode** (`instant_click_mode: true`).
-     - `test_light.yaml`: Mixed Gang Presentation (`relay_1_mode: switch`, `relay_2_mode: light`).
+     - `test_light.yaml`: Mixed Gang Presentation (`relay_1_mode: switch`, `relay_2_mode: light`,
+       `relay_3_mode: virtual`).
      - `test_cover.yaml`: Core + Relays + Cover (relays 1 and 2 drive the cover, relay 3 is a regular relay).
+     - `test_nvs_small.yaml`: The standard build with a small (20 KB) NVS partition (`nvs_small_partitions.csv`)
+       and a `test_nvs_fill` API action that fills it with dummy settings.
+     - `test_audio_playback.yaml`: Core + Relays + Vibration + Media Player, with a mocked I2S driver
+       (`audio_qemu_stubs.h`) that captures the audio samples.
    - Pads the factory binaries into 8MB raw flash images.
    - Recompiles only when the content of a source file (`ESPHome/`, `components/`, `versioning/`,
-     the test configuration or stubs) or the ESPHome compiler changes, or when `--compile` is passed. The flash images are recreated from the factory
+     the test configuration, stubs or partition table) or the ESPHome compiler changes, or when `--compile` is passed. The flash images are recreated from the factory
      binaries on every run, so each session starts with a clean flash.
 
 3. **Multi-QEMU Session Isolation**:
@@ -42,16 +47,18 @@ The test suite is fully self-contained within the repository and automatically m
    - Instant Click firmware runs on ports `4446` (UART0 logs), `4447` (UART1 touch), and `6054` (API).
    - Light Relay Mode runs on ports `4448` (UART0 logs), `4449` (UART1 touch), and `6056` (API).
    - Cover firmware runs on ports `4450` (UART0 logs), `4451` (UART1 touch), and `6058` (API).
-   - The standard emulator runs for the whole session. The Instant Click, Light Relay Mode and Cover emulators run
-     only during their own module (`test_instant_click.py`, `test_relay_modes.py`, `test_cover.py`), so at most two
-     run at once.
+   - Small NVS firmware runs on ports `4454` (UART0 logs), `4455` (UART1 touch), and `6062` (API).
+   - Audio firmware runs on ports `4452` (UART0 logs), `4453` (UART1 touch), and `6060` (API).
+   - The standard emulator runs for the whole session. The Instant Click, Light Relay Mode, Cover, Small NVS
+     and Audio emulators run only during their own module (`test_instant_click.py`, `test_relay_modes.py`,
+     `test_cover.py`, `test_nvs.py`, `test_audio_playback.py`), so at most two run at once.
    - Instant session abort (`pytest.exit`) and automatic process termination cleanup if boot times out.
 
 ---
 
-## Test Modules & Expected Behavioral Coverage (92 Collected Tests)
+## Test Modules & Expected Behavioral Coverage (103 Collected Tests)
 
-The test suite is partitioned into 12 focused test modules:
+The test suite is partitioned into 14 focused test modules:
 
 1. **`tests/test_button_actions.py` (12 Tests)**:
    - Button action modes: `Toggle`, `None`, and `Failsafe`.
@@ -81,18 +88,20 @@ The test suite is partitioned into 12 focused test modules:
    - `Lights (all)` override coherence (`TC-HA04`): ambient mood lighting must override relay indicators
      without black hole punch-throughs when individual relays toggle.
 
-4. **`tests/test_led_indication.py` (8 Tests)**:
+4. **`tests/test_led_indication.py` (9 Tests)**:
    - Gang LED indicator modes: `Bottom`, `Top`, `Both`, and `Off`.
    - Active-to-active mode transitions (`TC-L05`): switching from `Both` to `Bottom` must clear the Top LED.
    - Multi-gang LED clearing (`TC-L06`): toggling Relay 3 OFF must extinguish all assigned LED groups.
    - First mode change post-boot (`TC-L07`): changing light mode immediately after boot applies without dropped frames.
    - Side light turn-off restoration (`TC-L08`): turning off ambient side partitions must restore active relay indicators.
+   - `Lights (all)` precedence (`TC-L09`): turning off a side light must not repaint the relay LEDs below it.
 
-5. **`tests/test_relay_modes.py` (4 Tests)**:
-   - Entity domain separation: `switch.relay_1` vs `light.light_output_2`.
+5. **`tests/test_relay_modes.py` (6 Tests)**:
+   - Entity domain separation for switch, light, and virtual relay modes.
    - Remote Home Assistant `light.turn_on` and `light.turn_off` commands controlling relay GPIO.
    - Physical touch press on light-configured gang toggling the light entity via internal switch cascade.
    - Inching pulse time exclusion: pulse number entities are strictly excluded for light-mode gangs.
+   - Virtual relay state and LEDs update without a physical output; its state is restored after reboot.
 
 6. **`tests/test_timing_pulse.py` (9 Tests)**:
    - Touch press duration measurement and logging accuracy.
@@ -148,6 +157,19 @@ The test suite is partitioned into 12 focused test modules:
     - Stop from Home Assistant and from the buttons (`Cover open` / `Cover close` button actions).
     - A relay not used by the cover keeps working as a regular relay.
     - Cover button actions persist across reboot (`TC-CV07`), as their NVS codes differ from their select indexes.
+
+13. **`tests/test_nvs.py` (4 Tests)**:
+    - NVS partition size and entry usage reported in the config dump (`TC-N01`).
+    - NVS usage within budget once every setting is written (`TC-N02`): derived lights must not be saved.
+    - Small NVS build reports its 20 KB partition (`TC-N03`).
+    - Full NVS (`TC-N04`): the failed write is logged, relays keep working, and the device still boots.
+      The config dump then warns that NVS is almost full.
+
+14. **`tests/test_audio_playback.py` (4 Tests)**:
+    - Touch clicks play through the mixer before and after media (`TC-AU01`), with the exact click samples.
+    - RTTTL and media play without gaps, distortion or misaligned samples (`TC-AU02`).
+    - Direct use of `speaker_embedded` is rejected while a mixer owns it, by the validator (`TC-AU03`) and by a
+      real `esphome config` run (`TC-AU04`).
 
 ---
 
