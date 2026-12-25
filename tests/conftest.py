@@ -133,9 +133,9 @@ def qemu_nvs_small_switch():
     print("\n[*] Initializing QEMU small NVS switch harness (module scope)...")
     try:
         harness = QemuHarness(
-            log_port=4452,
-            touch_port=4453,
-            api_port=6060,
+            log_port=4454,
+            touch_port=4455,
+            api_port=6062,
             flash_bin=FLASH_NVS_SMALL_BIN_DEFAULT,
         )
     except Exception as exc:
