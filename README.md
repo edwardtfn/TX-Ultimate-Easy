@@ -317,7 +317,7 @@ For setup, see **[ESP-NOW docs](docs/espnow.md)**.
 
 Add the cover package so two relays drive a motorized cover, with a software interlock between both directions.
 The cover is exposed to Home Assistant as a `cover` entity and can be controlled locally from the buttons.
-Requires a 2, 3 or 4-gang device. For setup, see **[Cover docs](docs/cover.md)**.
+Requires a 2, 3 or 4-gang device. A 4-gang device can also drive two independent covers. For setup, see **[Cover docs](docs/cover.md)**.
 
 #### Instant Click Mode
 By default, a button click is only acted upon after the touch is released and the multi-click window expires,

@@ -11,7 +11,7 @@
 ##### - For normal system use, modifications to this file are NOT required.                    #####
 ##### - Requires 'TX-Ultimate-Easy-ESPHome_hw_relays.yaml' and a device with 4 gangs.          #####
 ##### - All four relays used by the covers must be set to 'disabled'.                          #####
-#####   (e.g. 'relay_1_mode: disabled'), so no switch, light or ESP-NOW command can bypass     ##### 
+#####   (e.g. 'relay_1_mode: disabled'), so no switch, light or ESP-NOW command can bypass     #####
 #####   the interlock.                                                                         #####
 ####################################################################################################
 ---
@@ -84,7 +84,7 @@ cover:
           cover_relay_off->execute(1, 1);
           cover_relay_off->execute(2, 1);
 
-  # ---------- Cover 2 (relays 4 open + 3 close) – mirrored ----------
+  # ---------- Cover 2 (relays 4 open + 3 close), mirrored ----------
   - id: cv_cover2
     name: ${cover2_name}
     platform: time_based
@@ -248,7 +248,7 @@ script:
       - lambda: |-
           light::LightState *relays[] = {light_output_1, light_output_2, light_output_3, light_output_4};
           if (relays[relay - 1]->remote_values.is_on()) {
-            ESP_LOGD("${TAG_COVER}", "Relay %" PRIu8 ": off (cover %u)", relay, cover_id);
+            ESP_LOGD("${TAG_COVER}", "Relay %" PRIu8 ": off (cover %" PRIu8 ")", relay, cover_id);
             relays[relay - 1]->turn_off().perform();
             if (cover_id == 1)
               id(cover1_relays_off_time) = millis();
@@ -310,8 +310,8 @@ script:
     then:
       - lambda: |-
           ESP_LOGCONFIG("${TAG_COVER}", "Dual Cover:");
-          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 1 → Relay 1 (open) + Relay 2 (close)");
-          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 → Relay 4 (open) + Relay 3 (close)  [mirrored]");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 1 - Relay 1 (open) + Relay 2 (close)");
+          ESP_LOGCONFIG("${TAG_COVER}", "  Cover 2 - Relay 4 (open) + Relay 3 (close)  [mirrored]");
 
   - id: !extend dump_config_list_packages
     then:
@@ -319,31 +319,31 @@ script:
       - lambda: |-
           #ifndef TX_ULTIMATE_EASY_COMMON
             #error "The package TX-Ultimate-Easy-ESPHome_common.yaml is required."
-          #endif
+          #endif  // TX_ULTIMATE_EASY_COMMON
           #ifndef TX_ULTIMATE_EASY_HW_BUTTONS
             #error "The package TX-Ultimate-Easy-ESPHome_hw_buttons.yaml is required."
-          #endif
+          #endif  // TX_ULTIMATE_EASY_HW_BUTTONS
           #ifndef TX_ULTIMATE_EASY_HW_RELAYS
             #error "The package TX-Ultimate-Easy-ESPHome_hw_relays.yaml is required."
-          #endif
+          #endif  // TX_ULTIMATE_EASY_HW_RELAYS
 
           #if TX_ULTIMATE_EASY_GANG_COUNT < 4
             #error "Dual cover requires a 4-gang device ('gang_count: 4')."
-          #endif
+          #endif  // TX_ULTIMATE_EASY_GANG_COUNT < 4
 
           // All four relays must be disabled
           #if ${SL_RELAY_1_MODE} != 0
             #error "Relay 1 is used by Cover 1. Set 'relay_1_mode: disabled'."
-          #endif
+          #endif  // Relay 1 mode
           #if ${SL_RELAY_2_MODE} != 0
             #error "Relay 2 is used by Cover 1. Set 'relay_2_mode: disabled'."
-          #endif
+          #endif  // Relay 2 mode
           #if ${SL_RELAY_3_MODE} != 0
             #error "Relay 3 is used by Cover 2. Set 'relay_3_mode: disabled'."
-          #endif
+          #endif  // Relay 3 mode
           #if ${SL_RELAY_4_MODE} != 0
             #error "Relay 4 is used by Cover 2. Set 'relay_4_mode: disabled'."
-          #endif
+          #endif  // Relay 4 mode
 
           ESP_LOGCONFIG(ESPHOME_PROJECT_NAME, "  - Dual Cover");
 
@@ -382,3 +382,4 @@ switch:
     restore_mode: ALWAYS_OFF
   - id: !extend sw_relay_4
     restore_mode: ALWAYS_OFF
+...
