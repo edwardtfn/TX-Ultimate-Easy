@@ -89,6 +89,9 @@ void log_nvs_stats(const char *tag) {
     return;
   }  // err != ESP_OK
 
+  // "available_entries" leaves out the page NVS keeps reserved for its own use, which "free_entries" counts as
+  // free. On a small partition that page is a large share of the entries (126 of 630 on a 20 KB one, ~20%), so a
+  // threshold on "free_entries" would never warn.
   ESP_LOGCONFIG(tag,
                 "NVS partition:\n"
                 "  Size:         %" PRIu32 " bytes\n"
@@ -96,11 +99,11 @@ void log_nvs_stats(const char *tag) {
                 "  Entries free: %zu\n"
                 "  Entries:      %zu\n"
                 "  Namespaces:   %zu",
-                static_cast<uint32_t>(partition->size), stats.used_entries, stats.free_entries, stats.total_entries,
-                stats.namespace_count);
-  if (stats.free_entries * 10 < stats.total_entries) {
+                static_cast<uint32_t>(partition->size), stats.used_entries, stats.available_entries,
+                stats.total_entries, stats.namespace_count);
+  if (stats.available_entries * 10 < stats.total_entries) {
     ESP_LOGW(tag, "NVS partition almost full: settings may fail to save");
-  }  // less than 10% free
+  }  // less than 10% available
 #else   // USE_ESP32
   ESP_LOGCONFIG(tag, "NVS partition: not available on this platform");
 #endif  // USE_ESP32

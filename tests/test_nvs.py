@@ -117,6 +117,11 @@ def test_tc_n04_full_nvs_degrades_safely(nvs_small_switch):
     sw.assert_log("failed. Last error=ESP_ERR_NVS_NOT_ENOUGH_SPACE")
     print(f"\n  [*] NVS full after {start + int(full_match.group(1))} dummy settings", flush=True)
 
+    # The config dump reports the full NVS (the reserved page must not count as free)
+    stats = read_nvs_stats(sw)
+    assert stats["free"] * 10 < stats["total"], f"NVS reported as not full: {stats}"
+    sw.assert_log("NVS partition almost full")
+
     # 2. The device keeps working: relays still switch, and their state is still reported.
     # The relay's own save now fails too, which takes ~4 s under QEMU, so allow more time than usual.
     sw.drain_logs()
