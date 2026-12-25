@@ -208,9 +208,13 @@ script:
           then:
             []
           else:
-            - speaker.play:
-                id: speaker_embedded
-                data: ${click_sound_data}
+            - script.execute: speaker_play_click_audio
+
+  - id: speaker_play_click_audio
+    then:
+      - speaker.play:
+          id: speaker_embedded
+          data: ${click_sound_data}
 
   - id: speaker_setup
     then:
@@ -223,9 +227,25 @@ script:
                 - "On release"
                 - "Always"
           then:
-            - lambda: speaker_embedded->start();
+            - lambda: |-
+                #ifdef TX_ULTIMATE_EASY_MEDIA_PLAYER
+                // SourceSpeaker::send_command_() lacks I2SAudioSpeaker's is_ready() guard and
+                // asserts if called from select.on_value before setup() creates event_group_.
+                if (click_speaker_embedded->is_ready() && !click_speaker_embedded->is_failed()) {
+                  click_speaker_embedded->start();
+                }
+                #else
+                speaker_embedded->start();
+                #endif  // TX_ULTIMATE_EASY_MEDIA_PLAYER
           else:
-            - lambda: speaker_embedded->stop();
+            - lambda: |-
+                #ifdef TX_ULTIMATE_EASY_MEDIA_PLAYER
+                if (click_speaker_embedded->is_ready() && !click_speaker_embedded->is_failed()) {
+                  click_speaker_embedded->stop();
+                }
+                #else
+                speaker_embedded->stop();
+                #endif  // TX_ULTIMATE_EASY_MEDIA_PLAYER
 
   - id: !extend touch_on_multi_touch_release
     then:
