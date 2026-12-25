@@ -92,9 +92,10 @@ def _make_audio_http_handler(audio_dir: str):
             pass
 
         def do_GET(self) -> None:
-            filename = self.path.split("?", 1)[0].lstrip("/")
-            fpath = os.path.join(audio_dir, os.path.basename(filename))
-            if not os.path.isfile(fpath):
+            # Look the name up among the generated files, so the requested path never reaches the file system
+            files = {f"/{name}": os.path.join(audio_dir, name) for name in os.listdir(audio_dir)}
+            fpath = files.get(self.path.split("?", 1)[0])
+            if fpath is None:
                 self.send_response(404)
                 self.end_headers()
                 return

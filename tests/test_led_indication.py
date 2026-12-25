@@ -173,3 +173,28 @@ def test_tc_l08_side_partition_turn_off_restores_relay_indicator(switch):
 
     # Relay 1 indicator must be repainted / restored ON
     switch.assert_log("Turn-on Bottom light for Relay 1", timeout=3.0)
+
+
+def test_tc_l09_side_light_turn_off_keeps_lights_all(switch):
+    """TC-L09: Turning OFF a side light must not repaint the relay LEDs while "Lights (all)" is ON.
+
+    Expected Behavior: "Lights (all)" takes precedence over the relay indicators, so the LEDs of a relay that is off
+    must not go dark. The relay indicators are repainted once "Lights (all)" is turned off.
+    """
+    # 1. Relay 1 OFF, with its indicator on the bottom side, below "Lights (all)"
+    switch.set_gang_light_mode(1, "Bottom")
+    switch.set_relay(1, False)
+    switch.set_light("Lights (all)", True)
+    time.sleep(0.5)
+
+    # 2. Turn a side light ON and OFF: no relay indicator may be repainted
+    switch.set_light("Light - Top", True)
+    time.sleep(0.4)
+    switch.drain_logs()
+    switch.set_light("Light - Top", False)
+    switch.assert_no_log("light for Relay 1", duration=1.5)
+
+    # 3. Turning "Lights (all)" OFF repaints the relay indicators
+    switch.drain_logs()
+    switch.set_light("Lights (all)", False)
+    switch.assert_log("Turn-off Bottom light for Relay 1", timeout=5.0)
