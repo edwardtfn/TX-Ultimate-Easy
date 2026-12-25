@@ -56,7 +56,7 @@ The test suite is fully self-contained within the repository and automatically m
 
 ---
 
-## Test Modules & Expected Behavioral Coverage (102 Collected Tests)
+## Test Modules & Expected Behavioral Coverage (103 Collected Tests)
 
 The test suite is partitioned into 14 focused test modules:
 
@@ -88,12 +88,13 @@ The test suite is partitioned into 14 focused test modules:
    - `Lights (all)` override coherence (`TC-HA04`): ambient mood lighting must override relay indicators
      without black hole punch-throughs when individual relays toggle.
 
-4. **`tests/test_led_indication.py` (8 Tests)**:
+4. **`tests/test_led_indication.py` (9 Tests)**:
    - Gang LED indicator modes: `Bottom`, `Top`, `Both`, and `Off`.
    - Active-to-active mode transitions (`TC-L05`): switching from `Both` to `Bottom` must clear the Top LED.
    - Multi-gang LED clearing (`TC-L06`): toggling Relay 3 OFF must extinguish all assigned LED groups.
    - First mode change post-boot (`TC-L07`): changing light mode immediately after boot applies without dropped frames.
    - Side light turn-off restoration (`TC-L08`): turning off ambient side partitions must restore active relay indicators.
+   - `Lights (all)` precedence (`TC-L09`): turning off a side light must not repaint the relay LEDs below it.
 
 5. **`tests/test_relay_modes.py` (6 Tests)**:
    - Entity domain separation for switch, light, and virtual relay modes.

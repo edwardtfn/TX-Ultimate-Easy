@@ -207,9 +207,11 @@ script:
     mode: restart
     then:
       - lambda: |-
+          // "Lights (all)" takes precedence: repainting below it would leave dark gaps in the strip
+          if (lights_all->remote_values.is_on())
+            return;
           #ifdef TX_ULTIMATE_EASY_NIGHT_MODE
-          // Night Mode covers the whole strip: not while "Lights (all)" is on, which takes precedence
-          if (sw_night_mode->state && !lights_all->remote_values.is_on()) {
+          if (sw_night_mode->state) {
             night_mode_apply->execute();
           }
           #endif  // TX_ULTIMATE_EASY_NIGHT_MODE
